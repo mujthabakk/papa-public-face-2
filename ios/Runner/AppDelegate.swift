@@ -4,7 +4,7 @@ import GoogleMaps
 import Firebase
 
 @main
-@objc class AppDelegate: FlutterAppDelegate, MessagingDelegate {
+@objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate, MessagingDelegate {
   override func application(
     _ application: UIApplication,
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
@@ -12,7 +12,6 @@ import Firebase
     FirebaseApp.configure()
     Messaging.messaging().delegate = self
     GMSServices.provideAPIKey("AIzaSyAm5bmta_KNZlZBGUlmpmrr-oWP1QYI4_I")
-    GeneratedPluginRegistrant.register(with: self)
     if #available(iOS 10.0, *) {
         // For iOS 10 display notification (sent via APNS)
         UNUserNotificationCenter.current().delegate = self
@@ -26,6 +25,10 @@ import Firebase
         application.registerUserNotificationSettings(settings)
     }
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
+  }
+
+  func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
+    GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
   }
 
   func messaging(_ messaging: Messaging, didReceiveRegistrationToken fcmToken: String?) {

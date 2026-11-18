@@ -164,6 +164,7 @@ class AppRouter {
 
   static const String productsDetailsRoutes = '/products_details';
   static const String productSellerRoutes = '/product_seller';
+  static const String storeProductsRoutes = '/store_products';
   static const String sortByRoutes = '/sortby';
   static const String cartRoutes = '/cart';
   static const String checkoutRoutes = '/checkout';
@@ -241,6 +242,7 @@ class AppRouter {
 
   static String getProductsDetailsRoutes() => productsDetailsRoutes;
   static String getProductSellerRoutes() => productSellerRoutes;
+  static String getStoreProductsRoutes() => storeProductsRoutes;
   static String getSortByRoutes() => sortByRoutes;
   static String getCartRoutes() => cartRoutes;
   static String getCheckoutRoutes() => checkoutRoutes;
@@ -416,6 +418,10 @@ class AppRouter {
         name: productSellerRoutes,
         page: () => const ProductSellerScreen(),
         binding: ProductSellerBinding()),
+    GetPage(
+        name: storeProductsRoutes,
+        page: () => const SellerProductsPage(),
+        binding: StoreProductsBinding()),
     GetPage(
         name: sortByRoutes,
         page: () => SortByScreen(),

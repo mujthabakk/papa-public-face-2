@@ -7,6 +7,15 @@ class IntroController extends GetxController implements GetxService {
   final IntroParser parser;
   IntroController({required this.parser});
 
+  @override
+  void onInit() {
+    super.onInit();
+    if (parser.hasSeenOnboarding()) {
+      Future.microtask(
+          () => Get.offNamed(AppRouter.getChooseLocationRoutes()));
+    }
+  }
+
   void onSkip() {
     parser.saveWelcome(true);
     Get.offNamed(AppRouter.getChooseLocationRoutes());

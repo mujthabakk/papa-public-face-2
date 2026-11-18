@@ -7,6 +7,17 @@ class ProductSellerBinding extends Bindings {
   void dependencies() {
     Get.lazyPut(
       () => ProductSellerController(parser: Get.find<ProductsParser>()),
+      fenix: true,
+    );
+  }
+}
+
+class StoreProductsBinding extends Bindings {
+  @override
+  void dependencies() {
+    Get.lazyPut(
+      () => StoreProductsController(parser: Get.find<ProductsParser>()),
+      fenix: true,
     );
   }
 }

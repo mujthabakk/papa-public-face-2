@@ -17,6 +17,13 @@ class UnifiedSearchScreen extends StatefulWidget {
 }
 
 class _UnifiedSearchScreenState extends State<UnifiedSearchScreen> {
+  @override
+  void initState() {
+    super.initState();
+    if (Get.isRegistered<UnifiedSearchController>()) {
+      Get.find<UnifiedSearchController>().showShopCatalog();
+    }
+  }
 
   String _imageUrl(String? path) {
     if (path == null || path.isEmpty) return '';
@@ -207,8 +214,8 @@ class _UnifiedSearchScreenState extends State<UnifiedSearchScreen> {
                 const SizedBox(width: 4),
                 _modeButton(
                   label: 'Products'.tr,
-                  selected: value.tabID.value == 3,
-                  onTap: () => value.updateTabID(3),
+                  selected: false,
+                  onTap: value.openProductPage,
                 ),
               ],
             ),
@@ -221,8 +228,10 @@ class _UnifiedSearchScreenState extends State<UnifiedSearchScreen> {
                 )
               : value.tabID.value == 0
                   ? _resultList(
-                      banners: value.bannerList,
-                      searched: value.hasSearched,
+                      banners: value.searchValue.trim().isEmpty
+                          ? const <dynamic>[]
+                          : value.bannerList,
+                      searched: value.browsingCatalog || value.hasSearched,
                       empty: value.filteredSalonList.isEmpty,
                       children: value.filteredSalonList
                           .map((s) => _resultCard(
@@ -245,8 +254,10 @@ class _UnifiedSearchScreenState extends State<UnifiedSearchScreen> {
                     )
                   : value.tabID.value == 1
                       ? _resultList(
-                          banners: value.bannerList,
-                          searched: value.hasSearched,
+                          banners: value.searchValue.trim().isEmpty
+                          ? const <dynamic>[]
+                          : value.bannerList,
+                          searched: value.browsingCatalog || value.hasSearched,
                           empty: value.filteredIndividualList.isEmpty,
                           children: value.filteredIndividualList
                               .map((s) => _resultCard(
@@ -270,8 +281,10 @@ class _UnifiedSearchScreenState extends State<UnifiedSearchScreen> {
                         )
                       : value.tabID.value == 2
                       ? _resultList(
-                          banners: value.bannerList,
-                          searched: value.hasSearched,
+                          banners: value.searchValue.trim().isEmpty
+                          ? const <dynamic>[]
+                          : value.bannerList,
+                          searched: value.browsingCatalog || value.hasSearched,
                           empty: value.filteredServiceList.isEmpty,
                           children: value.filteredServiceList
                               .map((s) => _resultCard(
@@ -298,7 +311,9 @@ class _UnifiedSearchScreenState extends State<UnifiedSearchScreen> {
                           onBanner: value.onBanner,
                         )
                       : _resultList(
-                          banners: value.bannerList,
+                          banners: value.searchValue.trim().isEmpty
+                          ? const <dynamic>[]
+                          : value.bannerList,
                           searched: value.hasSearched,
                           empty: value.filteredProductList.isEmpty,
                           children: value.filteredProductList
@@ -313,7 +328,7 @@ class _UnifiedSearchScreenState extends State<UnifiedSearchScreen> {
                                     rating: p.rating,
                                     reviews: p.totalRating,
                                     price: p.originalPrice,
-                                    offer: p.sellPrice,
+                                    offer: p.unitPayPrice,
                                     discount: p.discount,
                                     onTap: () =>
                                         value.onProduct(p.id ?? 0),
@@ -364,7 +379,7 @@ class _UnifiedSearchScreenState extends State<UnifiedSearchScreen> {
     return ListView(
       padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
       children: [
-        if (banners.isNotEmpty) _searchBanners(banners, onBanner),
+        if (searched && banners.isNotEmpty) _searchBanners(banners, onBanner),
         if (!searched)
           const SizedBox.shrink()
         else if (empty)

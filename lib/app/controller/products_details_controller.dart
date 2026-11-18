@@ -185,13 +185,12 @@ class ProductsDetailsController extends GetxController implements GetxService {
     return null;
   }
 
+  int variantStock(Map v) =>
+      productStockFromJson(Map<String, dynamic>.from(v)) ?? 0;
+
   int get displayStock {
     final v = selectedVariant;
-    if (v != null) {
-      return int.tryParse(
-              '${v['in_stock'] ?? v['stock'] ?? v['stock_qty'] ?? 0}') ??
-          0;
-    }
+    if (v != null) return variantStock(v);
     return _productsList.inStock ?? 0;
   }
 
@@ -255,7 +254,7 @@ class ProductsDetailsController extends GetxController implements GetxService {
   void selectVariant(int index) {
     if (index < 0 || index >= _productsList.variants.length) return;
     final v = _productsList.variants[index];
-    final stock = int.tryParse('${v['in_stock'] ?? v['stock'] ?? 0}') ?? 0;
+    final stock = variantStock(v);
     final status = int.tryParse('${v['status'] ?? 1}') ?? 1;
     if (status == 0 || stock <= 0) {
       showToast('Out of stock'.tr);
@@ -386,7 +385,7 @@ class ProductsDetailsController extends GetxController implements GetxService {
     for (var i = 0; i < _productsList.variants.length; i++) {
       final v = _productsList.variants[i];
       final status = int.tryParse('${v['status'] ?? 1}') ?? 1;
-      final stock = int.tryParse('${v['in_stock'] ?? v['stock'] ?? 0}') ?? 0;
+      final stock = variantStock(v);
       if (status == 0) continue;
       if (color != null &&
           color.isNotEmpty &&
@@ -442,9 +441,7 @@ class ProductsDetailsController extends GetxController implements GetxService {
       _productsList.customerPays = sp;
     }
 
-    final stock = int.tryParse(
-        '${v['in_stock'] ?? v['stock'] ?? v['stock_qty'] ?? ''}');
-    if (stock != null) _productsList.inStock = stock;
+    _productsList.inStock = variantStock(v);
 
     final cover = (v['cover'] ?? v['image'] ?? v['picture'] ?? '')
         .toString()
@@ -502,7 +499,7 @@ class ProductsDetailsController extends GetxController implements GetxService {
     for (var i = 0; i < _productsList.variants.length; i++) {
       final v = _productsList.variants[i];
       final status = int.tryParse('${v['status'] ?? 1}') ?? 1;
-      final stock = int.tryParse('${v['in_stock'] ?? v['stock'] ?? 0}') ?? 0;
+      final stock = variantStock(v);
       if (status != 0 && stock > 0) {
         pick = i;
         break;
@@ -697,13 +694,12 @@ class ProductsDetailsController extends GetxController implements GetxService {
       showToast('Store not available'.tr);
       return;
     }
-    Get.delete<ProductSellerController>(force: true);
-    Get.toNamed(AppRouter.getProductSellerRoutes(), arguments: [
-      uid,
-      soldByInfo.displayName,
-      soldByInfo.cover ?? '',
-      soldByInfo.address ?? '',
-    ]);
+    Get.delete<StoreProductsController>(force: true);
+    Get.toNamed(
+      AppRouter.getStoreProductsRoutes(),
+      arguments: soldByInfo,
+      preventDuplicates: false,
+    );
   }
 
   onCheckout() {

@@ -48,7 +48,7 @@ class _SplashScreenState extends State<SplashScreen> {
         final isSuccess = await configFuture;
         if (!mounted) return;
         if (isSuccess) {
-          Get.offNamed(AppRouter.getInitialRoute());
+          Get.offNamed(splash.nextRouteAfterSplash);
         } else {
           Get.toNamed(AppRouter.getErrorRoutes());
         }

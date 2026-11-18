@@ -12,8 +12,9 @@ import 'package:salon_user/app/util/constant.dart';
 
 class ProductSellerController extends GetxController implements GetxService {
   final ProductsParser parser;
+  final bool deferLoad;
 
-  ProductSellerController({required this.parser});
+  ProductSellerController({required this.parser, this.deferLoad = false});
 
   bool apiCalled = false;
   int sellerUid = 0;
@@ -35,6 +36,7 @@ class ProductSellerController extends GetxController implements GetxService {
     super.onInit();
     currencySide = parser.getCurrencySide();
     currencySymbol = parser.getCurrencySymbol();
+    if (deferLoad) return;
     final args = Get.arguments;
     if (args is List && args.isNotEmpty) {
       sellerUid = int.tryParse('${args[0]}') ?? 0;
@@ -118,17 +120,111 @@ class ProductSellerController extends GetxController implements GetxService {
     }
   }
 
+  void bindSeller(SoldByModel seller) {
+    sellerUid = seller.sellerUid;
+    sellerName = seller.displayName;
+    sellerCover = seller.cover ?? '';
+    sellerAddress = seller.address ?? '';
+    loadSellerProducts();
+  }
+
   void openSeller(SoldByModel s) {
-    Get.delete<ProductSellerController>(force: true);
-    Get.toNamed(AppRouter.getProductSellerRoutes(), arguments: [
-      s.sellerUid,
-      s.displayName,
-      s.cover ?? '',
-      s.address ?? '',
-    ]);
+    sellerUid = s.sellerUid;
+    sellerName = s.displayName;
+    sellerCover = s.cover ?? '';
+    sellerAddress = s.address ?? '';
+    loadSellerProducts();
   }
 
   void onProduct(int id) {
+    Get.delete<ProductsDetailsController>(force: true);
+    Get.toNamed(AppRouter.getProductsDetailsRoutes(), arguments: [id]);
+  }
+}
+
+/// Store product page. Separate from the stores-list controller so opening
+/// a store does not reuse the list route.
+class StoreProductsController extends GetxController implements GetxService {
+  final ProductsParser parser;
+
+  StoreProductsController({required this.parser});
+
+  bool apiCalled = false;
+  int sellerUid = 0;
+  String sellerName = '';
+  String sellerCover = '';
+  String sellerAddress = '';
+
+  List<ProductsListModel> _products = [];
+  List<ProductsListModel> get products => _products;
+
+  String currencySide = AppConstants.defaultCurrencySide;
+  String currencySymbol = AppConstants.defaultCurrencySymbol;
+
+  @override
+  void onInit() {
+    super.onInit();
+    currencySide = parser.getCurrencySide();
+    currencySymbol = parser.getCurrencySymbol();
+    final args = Get.arguments;
+    if (args is SoldByModel) {
+      sellerUid = args.sellerUid;
+      sellerName = args.displayName;
+      sellerCover = args.cover ?? '';
+      sellerAddress = args.address ?? '';
+    } else if (args is List && args.isNotEmpty) {
+      sellerUid = int.tryParse('${args[0]}') ?? 0;
+      if (args.length > 1) sellerName = args[1]?.toString() ?? '';
+      if (args.length > 2) sellerCover = args[2]?.toString() ?? '';
+      if (args.length > 3) sellerAddress = args[3]?.toString() ?? '';
+    }
+    loadSellerProducts();
+  }
+
+  Future<void> loadSellerProducts() async {
+    apiCalled = false;
+    update();
+    if (sellerUid <= 0) {
+      _products = [];
+      apiCalled = true;
+      update();
+      return;
+    }
+    try {
+      var response = await parser.getBySeller(sellerUid);
+      if (response.statusCode != 200) {
+        response = await parser.getAllProducts(sellerUid: sellerUid);
+      }
+      _products = [];
+      for (final raw in ApiBody.asList(response.body,
+          keys: const ['data', 'products', 'items', 'result', 'list'])) {
+        if (raw is! Map) continue;
+        try {
+          final p =
+              ProductsListModel.fromJson(Map<String, dynamic>.from(raw));
+          if ((p.status ?? 1) == 0) continue;
+          _products.add(p);
+        } catch (e) {
+          debugPrint('skip store product: $e');
+        }
+      }
+      if (Get.isRegistered<ProductCartController>()) {
+        final cart = Get.find<ProductCartController>();
+        for (final p in _products) {
+          final id = p.id ?? 0;
+          p.quantity =
+              id > 0 && cart.checkProductInCart(id) ? cart.getQuantity(id) : 0;
+        }
+      }
+    } catch (e) {
+      debugPrint('store products: $e');
+    }
+    apiCalled = true;
+    update();
+  }
+
+  void onProduct(int id) {
+    if (id <= 0) return;
     Get.delete<ProductsDetailsController>(force: true);
     Get.toNamed(AppRouter.getProductsDetailsRoutes(), arguments: [id]);
   }

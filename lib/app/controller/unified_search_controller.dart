@@ -20,6 +20,7 @@ import 'package:salon_user/app/controller/products_details_controller.dart';
 import 'package:salon_user/app/controller/services_controller.dart';
 import 'package:salon_user/app/controller/specialist_controller.dart';
 import 'package:salon_user/app/controller/tabs_controller.dart';
+import 'package:salon_user/app/controller/top_products_controller.dart';
 import 'package:salon_user/app/helper/router.dart';
 import 'package:salon_user/app/util/constant.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -73,6 +74,9 @@ class UnifiedSearchController extends GetxController implements GetxService {
 
   bool get _genderFilterActive => isMale || isFemale || isKid || isFamily;
 
+  bool get _extraFilters =>
+      rateSelected || _genderFilterActive || facilitiesIds.isNotEmpty;
+
   bool _matchesSelectedGender(int? gender) {
     if (!_genderFilterActive) return true;
     return gender == genderId;
@@ -80,9 +84,10 @@ class UnifiedSearchController extends GetxController implements GetxService {
 
   List<SalonModel> _filterShops(List<SalonModel> source) {
     final q = searchValue.trim().toLowerCase();
-    if (q.isEmpty && !hasSearched) return <SalonModel>[];
+    if (q.isEmpty && !hasSearched && !browsingCatalog) return <SalonModel>[];
     return source.where((s) {
       if (!_matchesSelectedGender(s.gender)) return false;
+      if (q.isEmpty && !_extraFilters) return true;
       if (rateSelected && (s.rating ?? 0) + 0.05 < starValue.value) {
         return false;
       }
@@ -105,7 +110,7 @@ class UnifiedSearchController extends GetxController implements GetxService {
 
   List<SalonModel> _filterServices(List<SalonModel> source) {
     final q = searchValue.trim().toLowerCase();
-    if (q.isEmpty && !hasSearched) return <SalonModel>[];
+    if (q.isEmpty && !hasSearched && !browsingCatalog) return <SalonModel>[];
     return source.where((s) {
       if (!_matchesSelectedGender(s.gender)) return false;
       if (q.isEmpty) return true;
@@ -115,7 +120,9 @@ class UnifiedSearchController extends GetxController implements GetxService {
 
   List<ProductsListModel> _filterProducts(List<ProductsListModel> source) {
     final q = searchValue.trim().toLowerCase();
-    if (q.isEmpty && !hasSearched) return <ProductsListModel>[];
+    if (q.isEmpty && !hasSearched && !browsingCatalog) {
+      return <ProductsListModel>[];
+    }
     return source.where((p) {
       if ((p.status ?? 1) == 0) return false;
       if (q.isEmpty) return true;
@@ -135,9 +142,12 @@ class UnifiedSearchController extends GetxController implements GetxService {
 
   List<SearchIndividualModel> _filterPeople(List<SearchIndividualModel> source) {
     final q = searchValue.trim().toLowerCase();
-    if (q.isEmpty && !hasSearched) return <SearchIndividualModel>[];
+    if (q.isEmpty && !hasSearched && !browsingCatalog) {
+      return <SearchIndividualModel>[];
+    }
     return source.where((s) {
       if (!_matchesSelectedGender(s.gender)) return false;
+      if (q.isEmpty && !_extraFilters) return true;
       if (rateSelected && (s.rating ?? 0) + 0.05 < starValue.value) {
         return false;
       }
@@ -240,6 +250,9 @@ class UnifiedSearchController extends GetxController implements GetxService {
   bool isEmptySearchFreelancer = false;
   bool isEmptySearchService = false;
   bool hasSearched = false;
+  bool browsingCatalog = false;
+  bool _catalogLoaded = false;
+  bool _catalogRequesting = false;
   bool rateSelected = false;
 
   var selectedGender = Gender.male.obs;
@@ -298,9 +311,12 @@ class UnifiedSearchController extends GetxController implements GetxService {
     getBannerData();
     _seedLocalCatalog();
 
-    // Auto-load results only in category mode
     if (isCategoryMode) {
       getSearchResultInit();
+    } else {
+      browsingCatalog = true;
+      tabID.value = 0;
+      _ensureCatalog();
     }
 
     update();
@@ -352,6 +368,10 @@ class UnifiedSearchController extends GetxController implements GetxService {
     if (q.isEmpty) {
       _searchDebounce?.cancel();
       hasSearched = false;
+      if (browsingCatalog) {
+        update();
+        return;
+      }
       _salonList = [];
       _individualList = [];
       _serviceList = [];
@@ -392,11 +412,15 @@ class UnifiedSearchController extends GetxController implements GetxService {
     // General mode: shop / freelancer / service search (API + frontend).
     if (searchValue.isEmpty) {
       _searchDebounce?.cancel();
+      hasSearched = false;
+      if (browsingCatalog) {
+        update();
+        return;
+      }
       _salonList = [];
       _individualList = [];
       _serviceList = [];
       _productList = [];
-      hasSearched = false;
       isEmpty = true.obs;
       update();
       return;
@@ -411,9 +435,6 @@ class UnifiedSearchController extends GetxController implements GetxService {
   void _seedLocalCatalog() {
     if (!Get.isRegistered<HomeController>()) return;
     final home = Get.find<HomeController>();
-    _localShops = [];
-    _localServices = [];
-    _localFreelancers = [];
 
     for (final s in home.salonList) {
       if (_isRealServiceName(s.serviceName)) {
@@ -509,8 +530,8 @@ class UnifiedSearchController extends GetxController implements GetxService {
       tabID.value = 2;
       return;
     }
-    if (productHit && !shopNameHit && !serviceHit) {
-      tabID.value = 3;
+    if (productHit && !shopNameHit && !serviceHit && !peopleHit) {
+      openProductPage();
       return;
     }
     if (peopleHit && !shopNameHit && !serviceHit) {
@@ -520,9 +541,181 @@ class UnifiedSearchController extends GetxController implements GetxService {
     if (shopNameHit) tabID.value = 0;
   }
 
-  void updateTabID(int id) {
-    tabID.value = id;
+  void showShopCatalog() {
+    if (!isGeneralMode) return;
+    _searchDebounce?.cancel();
+    searchValue = '';
+    searchController.clear();
+    hasSearched = false;
+    browsingCatalog = true;
+    tabID.value = 0;
+    _ensureCatalog();
     update();
+  }
+
+  void updateTabID(int id) {
+    if (isGeneralMode && id == 3) {
+      openProductPage();
+      return;
+    }
+    tabID.value = id;
+    if (isGeneralMode && id >= 0 && id <= 2) {
+      browsingCatalog = true;
+      _ensureCatalog();
+    }
+    update();
+  }
+
+  void openProductPage() {
+    Get.delete<TopProductsControllrer>(force: true);
+    Get.toNamed(AppRouter.getTopProductsRoutes());
+  }
+
+  Future<void> _ensureCatalog() async {
+    if (_catalogLoaded || _catalogRequesting) return;
+    _catalogRequesting = true;
+    isLoading = _localShops.isEmpty;
+    update();
+    _seedLocalCatalog();
+    await Future.wait([
+      _loadShopCatalog(),
+      _loadFreelancerCatalog(),
+      _loadHomeCatalog(),
+    ]);
+    _catalogLoaded = true;
+    _catalogRequesting = false;
+    isLoading = false;
+    update();
+  }
+
+  Future<void> _loadShopCatalog() async {
+    try {
+      final response = await parser.getTopSalon();
+      _ingestShops(response.body);
+    } catch (e) {
+      debugPrint('shop catalog: $e');
+    }
+  }
+
+  Future<void> _loadFreelancerCatalog() async {
+    try {
+      final response = await parser.getTopFreelancer();
+      _ingestFreelancers(response.body);
+    } catch (e) {
+      debugPrint('freelancer catalog: $e');
+    }
+  }
+
+  Future<void> _loadHomeCatalog() async {
+    try {
+      final response = await parser.getHomeData();
+      final map = ApiBody.asMap(response.body) ?? {};
+      final data = map['data'];
+      final nested = data is Map ? Map<String, dynamic>.from(data) : map;
+      _ingestShops(nested['salon'] ?? nested['salons'] ?? map['salon']);
+      _ingestFreelancers(
+          nested['individual'] ?? nested['freelancers'] ?? map['individual']);
+      _ingestServices(nested['services'] ?? map['services']);
+    } catch (e) {
+      debugPrint('home catalog: $e');
+    }
+  }
+
+  void _ingestShops(dynamic raw) {
+    for (final data in ApiBody.asItemList(raw, keys: const [
+      'data',
+      'salon',
+      'salons',
+      'partners',
+      'items',
+      'result',
+      'list',
+    ])) {
+      try {
+        final item = ApiBody.asObject(data);
+        if (item == null) continue;
+        final shop = SalonModel.fromJson(item);
+        if (shop.status == 0) continue;
+        final uid = shop.uid ?? 0;
+        if (uid > 0 && _localShops.any((e) => e.uid == uid)) continue;
+        if (uid <= 0 &&
+            _localShops.any((e) =>
+                (e.name ?? '').toLowerCase() ==
+                (shop.name ?? '').toLowerCase())) {
+          continue;
+        }
+        if ((shop.name ?? '').trim().isEmpty) continue;
+        _localShops.add(shop);
+      } catch (e) {
+        debugPrint('skip catalog shop: $e');
+      }
+    }
+  }
+
+  void _ingestFreelancers(dynamic raw) {
+    for (final data in ApiBody.asItemList(raw, keys: const [
+      'data',
+      'individual',
+      'individuals',
+      'freelancers',
+      'items',
+      'result',
+      'list',
+    ])) {
+      try {
+        final item = ApiBody.asObject(data);
+        if (item == null) continue;
+        final person = SearchIndividualModel.fromJson(item);
+        if ((person.name ?? '').trim().isEmpty ||
+            person.name == 'Unknown Name') {
+          final info = item['user_info'] ?? item['userInfo'];
+          if (info is Map) {
+            final name =
+                '${info['first_name'] ?? ''} ${info['last_name'] ?? ''}'.trim();
+            if (name.isNotEmpty) person.name = name;
+            person.cover ??= info['cover']?.toString();
+          }
+        }
+        if (person.status == 0) continue;
+        if ((person.uid ?? 0) > 0 &&
+            _localFreelancers.any((e) => e.uid == person.uid)) {
+          continue;
+        }
+        if ((person.name ?? '').trim().isEmpty) continue;
+        _localFreelancers.add(person);
+      } catch (e) {
+        debugPrint('skip catalog freelancer: $e');
+      }
+    }
+  }
+
+  void _ingestServices(dynamic raw) {
+    for (final data in ApiBody.asItemList(raw, keys: const [
+      'data',
+      'services',
+      'service',
+      'items',
+      'result',
+      'list',
+    ])) {
+      try {
+        final item = ApiBody.asObject(data);
+        if (item == null) continue;
+        final service = SalonModel.fromJson(item);
+        if (service.status == 0) continue;
+        final name = (service.serviceName ?? service.name ?? '').trim();
+        if (name.isEmpty) continue;
+        if (_localServices.any((e) =>
+            (e.serviceName ?? e.name ?? '').toLowerCase() ==
+                name.toLowerCase() &&
+            e.uid == service.uid)) {
+          continue;
+        }
+        _localServices.add(service);
+      } catch (e) {
+        debugPrint('skip catalog service: $e');
+      }
+    }
   }
 
   void onBack() {
@@ -722,14 +915,18 @@ class UnifiedSearchController extends GetxController implements GetxService {
     return list.take(12).toList();
   }
 
-  void getSearchResult(String query) async {
+  Future<void> getSearchResult(String query) async {
     lastSearch = query;
-    hasSearched = true;
+    hasSearched = query.trim().isNotEmpty;
     String rating = starValue.value.toString();
     isEmptySearchFreelancer = false;
     isEmptySearchSalon = false;
-    isLoading = true;
-    update();
+    final keepList =
+        browsingCatalog && _catalogLoaded && query.trim().isNotEmpty;
+    if (!keepList) {
+      isLoading = true;
+      update();
+    }
     String selCat;
 
     if (selectedcat.isEmpty) {

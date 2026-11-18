@@ -5,8 +5,10 @@ import 'package:salon_user/app/backend/models/appointment_model.dart';
 import 'package:salon_user/app/backend/models/checkout_payment_model.dart';
 import 'package:salon_user/app/backend/models/payment_options_model.dart';
 import 'package:salon_user/app/backend/parse/appointment_detail_parse.dart';
+import 'package:salon_user/app/backend/parse/cashback_parse.dart';
 import 'package:salon_user/app/backend/parse/payment_parse.dart';
 import 'package:salon_user/app/controller/add_review_controller.dart';
+import 'package:salon_user/app/controller/wallet_controller.dart';
 import 'package:salon_user/app/controller/booking_controller.dart';
 import 'package:salon_user/app/controller/chat_controller.dart';
 import 'package:salon_user/app/controller/complaints_controller.dart';
@@ -43,6 +45,21 @@ class AppointmentDetailController extends GetxController
   String serviceTax = '';
   String total = '';
   String grandTotal = '';
+  double cashbackPercent = 0;
+
+  double get cashbackPreview {
+    final total = double.tryParse(grandTotal) ?? 0;
+    if (cashbackPercent <= 0 || total <= 0) return 0;
+    return double.parse((total * cashbackPercent / 100).toStringAsFixed(2));
+  }
+
+  bool get showCashback {
+    final status = appointmentInfo.status ?? -1;
+    if (status == 2 || status == 5 || status == 6) return false;
+    return cashbackPercent > 0;
+  }
+
+  bool get cashbackCredited => (appointmentInfo.status ?? -1) == 4;
 
   String firstName = '';
   String lastName = '';
@@ -201,6 +218,7 @@ class AppointmentDetailController extends GetxController
       total = _appointmentInfo.total.toString();
       grandTotal = _appointmentInfo.grandTotal.toString();
       update();
+      await loadCashback();
       await loadPaymentOptions();
       await _listenPaymentSocket();
       if (Get.isRegistered<PaymentSocketController>()) {
@@ -211,6 +229,24 @@ class AppointmentDetailController extends GetxController
     }
 
     update();
+  }
+
+  Future<void> loadCashback() async {
+    cashbackPercent = 0;
+    try {
+      if (!Get.isRegistered<CashbackParser>()) return;
+      final seller = type == 'individual' ? 'freelancer' : 'partner';
+      cashbackPercent = await Get.find<CashbackParser>().percentFor(seller);
+    } catch (e) {
+      cashbackPercent = 0;
+      debugPrint('loadCashback: $e');
+    }
+    update();
+  }
+
+  void openWallet() {
+    Get.delete<WalletController>(force: true);
+    Get.toNamed(AppRouter.getWalletRoutes());
   }
 
   Future<void> loadPaymentOptions() async {

@@ -392,7 +392,11 @@ class _NotificationScreenState extends State<NotificationScreen> {
               GestureDetector(
                 onTap: () => controller.showNotificationDialog(context, n),
                 child: Text(
-                  isOffer ? 'REDEEM NOW  >' : 'VIEW DETAILS  >',
+                  n.isCashback
+                      ? 'VIEW WALLET  >'.tr
+                      : isOffer
+                          ? 'REDEEM NOW  >'
+                          : 'VIEW DETAILS  >',
                   style: ThemeProvider.sans(
                     size: 11,
                     weight: FontWeight.w700,

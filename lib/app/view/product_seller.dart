@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:salon_user/app/backend/models/sold_by_model.dart';
 import 'package:salon_user/app/controller/product_seller_controller.dart';
+import 'package:salon_user/app/helper/router.dart';
 import 'package:salon_user/app/env.dart';
 import 'package:salon_user/app/helper/desktop.dart';
 import 'package:salon_user/app/util/theme.dart';
@@ -54,7 +56,7 @@ class ProductSellerScreen extends StatelessWidget {
         itemBuilder: (_, i) {
           final s = c.sellers[i];
           return GestureDetector(
-            onTap: () => c.openSeller(s),
+            onTap: () => openProductStore(s),
             child: EliteCard(
               margin: EdgeInsets.zero,
               child: Row(
@@ -90,7 +92,7 @@ class ProductSellerScreen extends StatelessWidget {
       itemBuilder: (_, i) {
         final s = c.sellers[i];
         return GestureDetector(
-          onTap: () => c.openSeller(s),
+          onTap: () => openProductStore(s),
           child: EliteCard(
             child: Row(
               children: [
@@ -107,18 +109,31 @@ class ProductSellerScreen extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(s.displayName,
-                          style: ThemeProvider.serif(size: 16)),
+                      GestureDetector(
+                        onTap: () => openProductStore(s),
+                        child: Text(s.displayName,
+                            style: ThemeProvider.serif(size: 16)),
+                      ),
                       if ((s.address ?? '').isNotEmpty)
                         Text(s.address!,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: ThemeProvider.sans(
                                 size: 12, color: ThemeProvider.greyColor)),
-                      if ((s.productsCount ?? 0) > 0)
-                        Text('${s.productsCount} products',
-                            style: ThemeProvider.sans(
-                                size: 11, color: ThemeProvider.gold)),
+                      GestureDetector(
+                        onTap: () => openProductStore(s),
+                        child: Text(
+                          (s.productsCount ?? 0) > 0
+                              ? '${s.productsCount} ${'products'.tr}'
+                              : 'Out of stock'.tr,
+                          style: ThemeProvider.sans(
+                            size: 11,
+                            color: (s.productsCount ?? 0) > 0
+                                ? ThemeProvider.gold
+                                : const Color(0xFFFF6B6B),
+                          ),
+                        ),
+                      ),
                     ],
                   ),
                 ),
@@ -198,14 +213,14 @@ class ProductSellerScreen extends StatelessWidget {
                                       maxLines: 2,
                                       overflow: TextOverflow.ellipsis,
                                       style: ThemeProvider.serif(size: 14)),
+                                  const SizedBox(height: 2),
+                                  EliteStockLabel(stock: p.inStock),
                                   const SizedBox(height: 4),
                                   Text(
                                     elitePrice(
                                       c.currencySide,
                                       c.currencySymbol,
-                                      (p.discount ?? 0) > 0
-                                          ? p.sellPrice
-                                          : p.originalPrice,
+                                      p.unitPayPrice,
                                     ),
                                     style: ThemeProvider.price(
                                         size: 13, color: ThemeProvider.gold),
@@ -221,6 +236,97 @@ class ProductSellerScreen extends StatelessWidget {
                 ),
         ),
       ],
+    );
+  }
+}
+
+/// Opens a store's product page on top of the stores list.
+void openProductStore(SoldByModel seller) {
+  Get.delete<StoreProductsController>(force: true);
+  Get.toNamed(
+    AppRouter.getStoreProductsRoutes(),
+    arguments: seller,
+    preventDuplicates: false,
+  );
+}
+
+class SellerProductsPage extends StatelessWidget {
+  const SellerProductsPage({Key? key}) : super(key: key);
+
+  @override
+  Widget build(BuildContext context) {
+    return GetBuilder<StoreProductsController>(
+      builder: (c) {
+        return Scaffold(
+          backgroundColor: ThemeProvider.backgroundColor,
+          appBar: EliteAppBar(
+            showBack: true,
+            title: c.sellerName.isEmpty ? 'Store'.tr : c.sellerName,
+          ),
+          body: !c.apiCalled
+              ? const Center(
+                  child: CircularProgressIndicator(color: ThemeProvider.gold),
+                )
+              : c.products.isEmpty
+                  ? const EliteApiUnavailable(
+                      title: 'No products yet',
+                      icon: Icons.shopping_bag_outlined,
+                    )
+                  : GridView.builder(
+                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+                      itemCount: c.products.length,
+                      gridDelegate: Desktop.productGrid(context),
+                      itemBuilder: (_, i) {
+                        final p = c.products[i];
+                        return GestureDetector(
+                          onTap: () => c.onProduct(p.id ?? 0),
+                          child: EliteCard(
+                            margin: EdgeInsets.zero,
+                            padding: EdgeInsets.zero,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                EliteNetworkImage(
+                                  url: Environments.mediaUrl(p.cover),
+                                  height: 120,
+                                  width: double.infinity,
+                                  radius: const BorderRadius.vertical(
+                                      top: Radius.circular(14)),
+                                ),
+                                Padding(
+                                  padding: const EdgeInsets.all(10),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(p.name ?? '',
+                                          maxLines: 2,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: ThemeProvider.serif(size: 14)),
+                                      const SizedBox(height: 2),
+                                      EliteStockLabel(stock: p.inStock),
+                                      const SizedBox(height: 4),
+                                      Text(
+                                        elitePrice(
+                                          c.currencySide,
+                                          c.currencySymbol,
+                                          p.unitPayPrice,
+                                        ),
+                                        style: ThemeProvider.price(
+                                            size: 13,
+                                            color: ThemeProvider.gold),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+        );
+      },
     );
   }
 }

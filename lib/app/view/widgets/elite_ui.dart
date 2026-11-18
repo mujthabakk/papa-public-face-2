@@ -168,6 +168,27 @@ class EliteAppBar extends StatelessWidget implements PreferredSizeWidget {
   }
 }
 
+class EliteStockLabel extends StatelessWidget {
+  final int? stock;
+
+  const EliteStockLabel({Key? key, required this.stock}) : super(key: key);
+
+  @override
+  Widget build(BuildContext context) {
+    final out = stock == null || stock! <= 0;
+    return Text(
+      out ? 'Out of stock'.tr : '$stock ${'in stock'.tr}',
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: ThemeProvider.sans(
+        size: 11,
+        weight: FontWeight.w600,
+        color: out ? const Color(0xFFFF6B6B) : ThemeProvider.greyColor,
+      ),
+    );
+  }
+}
+
 class EliteSearchBar extends StatelessWidget {
   final String hint;
   final VoidCallback onTap;
@@ -652,6 +673,10 @@ class EliteCashbackHint extends StatelessWidget {
   final String currencySymbol;
   final EdgeInsetsGeometry padding;
 
+  /// True once the partner has completed the service and the wallet was credited.
+  final bool credited;
+  final VoidCallback? onTap;
+
   const EliteCashbackHint({
     Key? key,
     required this.percentage,
@@ -659,58 +684,80 @@ class EliteCashbackHint extends StatelessWidget {
     this.currencySide = '',
     this.currencySymbol = '',
     this.padding = const EdgeInsets.only(top: 10),
+    this.credited = false,
+    this.onTap,
   }) : super(key: key);
 
   @override
   Widget build(BuildContext context) {
-    if (percentage <= 0) return const SizedBox.shrink();
+    if (percentage <= 0 && previewAmount <= 0) return const SizedBox.shrink();
     final pct = percentage % 1 == 0
         ? percentage.toStringAsFixed(0)
         : percentage.toStringAsFixed(2);
+    final amount = previewAmount > 0
+        ? elitePrice(currencySide, currencySymbol, previewAmount)
+        : '';
+    final title = credited
+        ? (percentage > 0
+            ? '$pct% ${'cashback added to your wallet'.tr}'
+            : 'Cashback added to your wallet'.tr)
+        : 'Get $pct% ${'cashback after service is completed'.tr}';
     return Padding(
       padding: padding,
-      child: Container(
-        width: double.infinity,
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-        decoration: BoxDecoration(
-          color: ThemeProvider.gold.withValues(alpha: 0.12),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
           borderRadius: BorderRadius.circular(10),
-          border: Border.all(
-            color: ThemeProvider.gold.withValues(alpha: 0.35),
-          ),
-        ),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Icon(Icons.account_balance_wallet_outlined,
-                color: ThemeProvider.gold, size: 18),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Get $pct% cashback after service is completed',
-                    style: ThemeProvider.sans(
-                      size: 12,
-                      weight: FontWeight.w600,
-                      color: ThemeProvider.gold,
-                    ),
-                  ),
-                  if (previewAmount > 0) ...[
-                    const SizedBox(height: 4),
-                    Text(
-                      elitePrice(currencySide, currencySymbol, previewAmount),
-                      style: ThemeProvider.sans(
-                        size: 11,
-                        color: Colors.white70,
-                      ),
-                    ),
-                  ],
-                ],
+          child: Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            decoration: BoxDecoration(
+              color: ThemeProvider.gold.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(
+                color: ThemeProvider.gold.withValues(alpha: 0.35),
               ),
             ),
-          ],
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Icon(Icons.account_balance_wallet_outlined,
+                    color: ThemeProvider.gold, size: 18),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title,
+                        style: ThemeProvider.sans(
+                          size: 12,
+                          weight: FontWeight.w600,
+                          color: ThemeProvider.gold,
+                        ),
+                      ),
+                      if (amount.isNotEmpty) ...[
+                        const SizedBox(height: 4),
+                        Text(
+                          credited
+                              ? amount
+                              : '${'Wallet credit'.tr} $amount',
+                          style: ThemeProvider.sans(
+                            size: 11,
+                            color: Colors.white70,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+                if (onTap != null)
+                  const Icon(Icons.chevron_right,
+                      color: ThemeProvider.gold, size: 18),
+              ],
+            ),
+          ),
         ),
       ),
     );

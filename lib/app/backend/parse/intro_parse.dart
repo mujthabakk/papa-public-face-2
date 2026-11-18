@@ -13,6 +13,10 @@ class IntroParser {
     sharedPreferencesManager.putString('language', code);
   }
 
+  bool hasSeenOnboarding() {
+    return sharedPreferencesManager.getBool('intro_completed');
+  }
+
   void saveWelcome(bool value) {
     sharedPreferencesManager.putBool('intro_completed', value);
     sharedPreferencesManager.putBool('welcome', value);

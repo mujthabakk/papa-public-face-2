@@ -340,7 +340,7 @@ class AccountController extends GetxController
               onPressed: () {
                 parser.clearAccount();
                 Get.back();
-                Get.toNamed(AppRouter.getInitialRoute());
+                Get.offAllNamed(AppRouter.getChooseLocationRoutes());
               },
               style: ElevatedButton.styleFrom(
                 backgroundColor: ThemeProvider.appColor,

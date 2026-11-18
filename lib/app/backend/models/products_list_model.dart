@@ -23,6 +23,20 @@ List<String> _parseMediaList(dynamic raw) {
   return [];
 }
 
+int? productStockFromJson(Map<String, dynamic> json) {
+  final rawFlag = json['in_stock'];
+  final flagText = rawFlag?.toString().toLowerCase();
+  final explicitlyOut =
+      rawFlag == false || flagText == 'false' || flagText == '0';
+  if (explicitlyOut) return 0;
+  final qty = int.tryParse(json['stock']?.toString() ?? '') ??
+      int.tryParse(json['stock_qty']?.toString() ?? '') ??
+      int.tryParse(json['stock_available']?.toString() ?? '');
+  if (qty != null) return qty;
+  if (rawFlag == true || flagText == 'true' || flagText == '1') return 1;
+  return null;
+}
+
 class ProductsListModel {
   int? id;
   int? freelacerId;
@@ -181,11 +195,8 @@ class ProductsListModel {
     disclaimer = json['disclaimer'];
     expDate = json['exp_date'];
     inOffer = int.tryParse(json['in_offer'].toString());
-    // PDF: stock / stock_qty / in_stock / stock_available
-    inStock = int.tryParse(json['in_stock']?.toString() ?? '') ??
-        int.tryParse(json['stock']?.toString() ?? '') ??
-        int.tryParse(json['stock_qty']?.toString() ?? '') ??
-        int.tryParse(json['stock_available']?.toString() ?? '');
+    // PDF: stock / stock_qty / in_stock. A false in_stock flag means unavailable.
+    inStock = productStockFromJson(json);
     rating = double.tryParse(json['rating'].toString());
     totalRating = int.tryParse(json['total_rating'].toString());
     status = int.tryParse(json['status'].toString());
@@ -298,6 +309,8 @@ class ProductsListModel {
     data['tax_inclusive'] = taxInclusive;
     return data;
   }
+
+  bool get outOfStock => (inStock ?? 0) <= 0;
 
   double get unitPayPrice {
     if ((customerPays ?? 0) > 0) return customerPays!;

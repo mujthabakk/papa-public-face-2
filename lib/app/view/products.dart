@@ -147,6 +147,8 @@ class _ProductsScreenState extends State<ProductsScreen> {
                       ),
                     ],
                   ),
+                  const SizedBox(height: 4),
+                  EliteStockLabel(stock: p.inStock),
                   const SizedBox(height: 6),
                   Row(
                     children: [
@@ -155,9 +157,7 @@ class _ProductsScreenState extends State<ProductsScreen> {
                           elitePrice(
                               value.currencySide,
                               value.currencySymbol,
-                              (p.discount ?? 0) > 0
-                                  ? p.sellPrice
-                                  : p.originalPrice),
+                              p.unitPayPrice),
                           style: ThemeProvider.price(
                               size: 16, color: ThemeProvider.gold, weight: FontWeight.w700),
                         ),
@@ -178,8 +178,10 @@ class _ProductsScreenState extends State<ProductsScreen> {
                       ),
                       const SizedBox(width: 8),
                       GestureDetector(
-                        onTap: () => value.addToCart(
-                            value.productsList.indexWhere((e) => e.id == p.id)),
+                        onTap: p.outOfStock
+                            ? null
+                            : () => value.addToCart(value.productsList
+                                .indexWhere((e) => e.id == p.id)),
                         child: const Icon(Icons.add_shopping_cart,
                             size: 16, color: Colors.white),
                       ),

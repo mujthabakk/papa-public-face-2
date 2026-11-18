@@ -12,6 +12,7 @@ import 'package:salon_user/app/helper/home_sections.dart';
 import 'package:salon_user/app/helper/router.dart';
 import 'package:salon_user/app/util/theme.dart';
 import 'package:salon_user/app/view/sidemenu.dart';
+import 'package:salon_user/app/view/product_seller.dart';
 import 'package:salon_user/app/view/widgets/elite_ui.dart';
 import 'package:salon_user/app/view/widgets/spin_win_dialog.dart';
 import 'package:skeletons/skeletons.dart';
@@ -643,7 +644,7 @@ class _HomeScreenState extends State<HomeScreen> {
           itemBuilder: (_, i) {
             final s = value.productSellers[i];
             return GestureDetector(
-              onTap: () => value.onProductSeller(s),
+              onTap: () => openProductStore(s),
               child: Container(
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
@@ -685,7 +686,7 @@ class _HomeScreenState extends State<HomeScreen> {
         itemBuilder: (_, i) {
           final s = value.productSellers[i];
           return GestureDetector(
-            onTap: () => value.onProductSeller(s),
+            onTap: () => openProductStore(s),
             child: Container(
               width: 220,
               padding: const EdgeInsets.all(10),
@@ -808,8 +809,10 @@ class _HomeScreenState extends State<HomeScreen> {
                             ),
                           ],
                         ),
+                        EliteStockLabel(stock: p.inStock),
                         const SizedBox(height: 6),
-                        if ((p.originalPrice ?? 0) > (p.sellPrice ?? 0))
+                        if ((p.originalPrice ?? 0) > p.unitPayPrice &&
+                            p.unitPayPrice > 0)
                           Text(
                             elitePrice(value.currencySide, value.currencySymbol,
                                 p.originalPrice, digits: 0),
@@ -822,7 +825,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           ),
                         Text(
                           elitePrice(value.currencySide, value.currencySymbol,
-                              p.sellPrice ?? p.originalPrice, digits: 0),
+                              p.unitPayPrice, digits: 0),
                           style: ThemeProvider.price(
                             size: 14,
                             weight: FontWeight.w700,
@@ -834,15 +837,18 @@ class _HomeScreenState extends State<HomeScreen> {
                           width: double.infinity,
                           height: 32,
                           child: ElevatedButton(
-                            onPressed: () => value.addToCart(index),
+                            onPressed: p.outOfStock
+                                ? null
+                                : () => value.addToCart(index),
                             style: ElevatedButton.styleFrom(
                               backgroundColor: ThemeProvider.gold,
+                              disabledBackgroundColor: const Color(0xFF3A3A3A),
                               foregroundColor: Colors.black,
                               elevation: 0,
                               padding: EdgeInsets.zero,
                             ),
                             child: Text(
-                              'ADD'.tr,
+                              p.outOfStock ? 'Out of stock'.tr : 'ADD'.tr,
                               style: ThemeProvider.sans(
                                 size: 11,
                                 weight: FontWeight.w700,
@@ -875,7 +881,7 @@ class _HomeScreenState extends State<HomeScreen> {
     }
 
     return SizedBox(
-      height: 268,
+      height: 292,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: 16),

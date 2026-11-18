@@ -73,11 +73,14 @@ class ApiService extends GetxService {
 
   /// Always set body lang to the same value as headers (never mix).
   /// Logged-in uid is required so backend can apply preferred_country currency.
-  dynamic _withLangBody(dynamic body) {
+  /// Product catalog routes treat `uid` as the seller id, so pass
+  /// [includeUid] false there and do not inject the customer id.
+  dynamic _withLangBody(dynamic body, {bool includeUid = true}) {
     if (body is Map) {
       final copy = Map<String, dynamic>.from(body);
       copy['lang'] = _lang;
       copy['country'] = _country;
+      if (!includeUid) return copy;
       final userUid = _uidInt;
       if (userUid != null && userUid > 0) {
         copy['user_id'] = userUid;
@@ -209,8 +212,8 @@ class ApiService extends GetxService {
   }
 
   Future<Response> postPublic(String uri, dynamic body,
-      {Map<String, String>? headers}) async {
-    final payload = _withLangBody(body);
+      {Map<String, String>? headers, bool includeUid = true}) async {
+    final payload = _withLangBody(body, includeUid: includeUid);
     final url = appBaseUrl + uri;
     final mergedHeaders = _mergeHeaders({
       'Content-Type': 'application/json',

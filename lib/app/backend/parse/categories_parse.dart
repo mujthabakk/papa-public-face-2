@@ -15,8 +15,9 @@ class CategoriesParser {
   /// Fallback: GET product_categories/getHome, then getActive.
   Future<Response> getAllCategories() async {
     try {
-      final publicHome = await apiService
-          .postPublic(AppConstants.getProductsPublicHome, {});
+      final publicHome = await apiService.postPublic(
+          AppConstants.getProductsPublicHome, {},
+          includeUid: false);
       if (publicHome.statusCode == 200) {
         final body = publicHome.body;
         if (body is Map &&
@@ -28,23 +29,28 @@ class CategoriesParser {
       }
     } catch (_) {}
 
-    final home = await apiService.getPublic(AppConstants.getProducts);
+    final home =
+        await apiService.getPublic(AppConstants.getProducts, includeUid: false);
     if (home.statusCode == 200) return home;
 
-    final activeGet =
-        await apiService.getPublic(AppConstants.getProductCategoriesActive);
+    final activeGet = await apiService.getPublic(
+        AppConstants.getProductCategoriesActive,
+        includeUid: false);
     if (activeGet.statusCode == 200) return activeGet;
-    return apiService.postPublic(AppConstants.getProductCategoriesActive, {});
+    return apiService.postPublic(AppConstants.getProductCategoriesActive, {},
+        includeUid: false);
   }
 
   /// PDF: GET|POST product_sub_categories/getFromCateId { id: cate_id }
   Future<Response> getSubCategoriesFromCateId(int cateId) async {
     final body = {'id': cateId};
     final post = await apiService.postPublic(
-        AppConstants.getProductSubCategoriesFromCateId, body);
+        AppConstants.getProductSubCategoriesFromCateId, body,
+        includeUid: false);
     if (post.statusCode == 200) return post;
     return apiService.getPublic(
-        '${AppConstants.getProductSubCategoriesFromCateId}?id=$cateId');
+        '${AppConstants.getProductSubCategoriesFromCateId}?id=$cateId',
+        includeUid: false);
   }
 
   Future<Response> getProductsForYou() async {
@@ -52,11 +58,13 @@ class CategoriesParser {
     final home = await apiService.postPublic(
       AppConstants.getProductsPublicHome,
       {},
+      includeUid: false,
     );
     if (home.statusCode == 200) return home;
     return apiService.postPublic(
       AppConstants.getTopProducts,
-      {'lat': getLat(), 'lng': getLng()},
+      {},
+      includeUid: false,
     );
   }
 

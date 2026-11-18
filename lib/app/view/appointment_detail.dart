@@ -269,6 +269,15 @@ class _AppointmentDetailScreenState extends State<AppointmentDetailScreen> {
               ),
             ],
           ),
+          if (value.showCashback)
+            EliteCashbackHint(
+              percentage: value.cashbackPercent,
+              previewAmount: value.cashbackPreview,
+              currencySide: value.currencySide,
+              currencySymbol: value.currencySymbol,
+              credited: value.cashbackCredited,
+              onTap: value.cashbackCredited ? value.openWallet : null,
+            ),
         ],
       ),
     );

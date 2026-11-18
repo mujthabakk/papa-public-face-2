@@ -11,22 +11,32 @@ class ProductsParser {
   ProductsParser(
       {required this.apiService, required this.sharedPreferencesManager});
 
-  Map<String, dynamic> _body([Map<String, dynamic>? extra]) {
-    final payload = <String, dynamic>{...?extra};
-    payload['lat'] = payload['lat'] ?? getLat();
-    payload['lng'] = payload['lng'] ?? getLng();
-    return payload;
+  String _withQuery(String path, Map<String, dynamic> params) {
+    final parts = <String>[];
+    params.forEach((key, value) {
+      if (value == null) return;
+      final text = value.toString().trim();
+      if (text.isEmpty) return;
+      parts.add('$key=${Uri.encodeQueryComponent(text)}');
+    });
+    if (parts.isEmpty) return path;
+    return '$path?${parts.join('&')}';
   }
 
   Future<Response> getproductsByIdAndCateId(var body) async {
     final payload = body is Map
         ? Map<String, dynamic>.from(body)
         : <String, dynamic>{};
-    // PDF: no distance filter on product GETs.
+    // PDF: cate_id / sub_cate_id / limit. No distance, and uid is seller-only.
+    payload.remove('lat');
+    payload.remove('lng');
     final public = await apiService.postPublic(
-        AppConstants.getProductsByIdAndCateId, payload);
+        AppConstants.getProductsByIdAndCateId, payload,
+        includeUid: false);
     if (public.statusCode == 200) return public;
-    final get = await apiService.getPublic(AppConstants.getProductsByIdAndCateId);
+    final get = await apiService.getPublic(
+        _withQuery(AppConstants.getProductsByIdAndCateId, payload),
+        includeUid: false);
     if (get.statusCode == 200) return get;
     return apiService.postPrivate(
         AppConstants.getProductsByIdAndCateId,
@@ -35,11 +45,16 @@ class ProductsParser {
   }
 
   Future<Response> getPublicHome([Map<String, dynamic>? extra]) async {
-    final body = _body(extra);
-    final post =
-        await apiService.postPublic(AppConstants.getProductsPublicHome, body);
+    final body = <String, dynamic>{...?extra}
+      ..remove('lat')
+      ..remove('lng')
+      ..remove('uid');
+    final post = await apiService.postPublic(
+        AppConstants.getProductsPublicHome, body,
+        includeUid: false);
     if (post.statusCode == 200) return post;
-    return apiService.getPublic(AppConstants.getProductsPublicHome);
+    return apiService.getPublic(AppConstants.getProductsPublicHome,
+        includeUid: false);
   }
 
   Future<Response> getAllProducts({
@@ -67,25 +82,28 @@ class ProductsParser {
       },
       'limit': limit.clamp(1, 100),
     };
-    final post =
-        await apiService.postPublic(AppConstants.getProductsAll, body);
+    final post = await apiService.postPublic(AppConstants.getProductsAll, body,
+        includeUid: false);
     if (post.statusCode == 200) return post;
-    return apiService.getPublic(AppConstants.getProductsAll);
+    return apiService.getPublic(_withQuery(AppConstants.getProductsAll, body),
+        includeUid: false);
   }
 
   Future<Response> searchProducts(String q) async {
     final query = q.trim();
-    // PDF: q (or search / keyword).
-    final body = _body({
+    // PDF: q required (aliases search / keyword). No distance filter.
+    final body = {
       'q': query,
       'search': query,
       'keyword': query,
-    });
-    final post =
-        await apiService.postPublic(AppConstants.getProductsSearch, body);
+    };
+    final post = await apiService.postPublic(
+        AppConstants.getProductsSearch, body,
+        includeUid: false);
     if (post.statusCode == 200) return post;
     return apiService.getPublic(
-        '${AppConstants.getProductsSearch}?q=${Uri.encodeQueryComponent(query)}');
+        '${AppConstants.getProductsSearch}?q=${Uri.encodeQueryComponent(query)}',
+        includeUid: false);
   }
 
   Future<Response> getBySeller(int sellerUid) async {
@@ -103,12 +121,15 @@ class ProductsParser {
       AppConstants.getProductsFreelancerProducts,
       AppConstants.getProductsSellerProducts,
     ]) {
-      final post = await apiService.postPublic(path, body);
+      final post =
+          await apiService.postPublic(path, body, includeUid: false);
       if (post.statusCode == 200) return post;
-      final get = await apiService.getPublic('$path?id=$sellerUid');
+      final get = await apiService.getPublic('$path?id=$sellerUid',
+          includeUid: false);
       if (get.statusCode == 200) return get;
     }
-    return apiService.postPublic(AppConstants.getProductsBySeller, body);
+    return apiService.postPublic(AppConstants.getProductsBySeller, body,
+        includeUid: false);
   }
 
   Future<Response> getSellers() async {
@@ -118,19 +139,22 @@ class ProductsParser {
       AppConstants.getProductsStores,
       AppConstants.getProductsProductSellers,
     ]) {
-      final get = await apiService.getPublic(path);
+      final get = await apiService.getPublic(path, includeUid: false);
       if (get.statusCode == 200) return get;
-      final post = await apiService.postPublic(path, {});
+      final post = await apiService.postPublic(path, {}, includeUid: false);
       if (post.statusCode == 200) return post;
     }
-    return apiService.getPublic(AppConstants.getProductsSellers);
+    return apiService.getPublic(AppConstants.getProductsSellers,
+        includeUid: false);
   }
 
   Future<Response> getProductOffersActive() async {
     final post = await apiService.postPublic(
-        AppConstants.getProductOffersActive, _body());
+        AppConstants.getProductOffersActive, {},
+        includeUid: false);
     if (post.statusCode == 200) return post;
-    return apiService.getPublic(AppConstants.getProductOffersPublic);
+    return apiService.getPublic(AppConstants.getProductOffersPublic,
+        includeUid: false);
   }
 
   double getLat() {

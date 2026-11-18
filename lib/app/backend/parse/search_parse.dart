@@ -10,6 +10,24 @@ class SearchParser {
   SearchParser(
       {required this.apiService, required this.sharedPreferencesManager});
 
+  Map<String, dynamic> _locationBody() => {
+        'lat': getLat(),
+        'lng': getLng(),
+      };
+
+  Future<Response> getTopSalon() {
+    return apiService.postPublic(AppConstants.getTopSalon, _locationBody());
+  }
+
+  Future<Response> getTopFreelancer() {
+    return apiService.postPublic(
+        AppConstants.getTopFreelancer, _locationBody());
+  }
+
+  Future<Response> getHomeData() {
+    return apiService.postPublic(AppConstants.getHomeData, _locationBody());
+  }
+
   Future<Response> getSearchResult(var body) async {
     final payload = body is Map
         ? Map<String, dynamic>.from(body)
@@ -27,32 +45,36 @@ class SearchParser {
 
   Future<Response> searchProducts(String query) async {
     final q = query.trim();
-    final search = await apiService.postPublic(AppConstants.getProductsSearch, {
-      'q': q,
-      'search': q,
-      'keyword': q,
-    });
+    final search = await apiService.postPublic(
+        AppConstants.getProductsSearch,
+        {
+          'q': q,
+          'search': q,
+          'keyword': q,
+        },
+        includeUid: false);
     if (search.statusCode == 200) return search;
     final searchGet = await apiService.getPublic(
-        '${AppConstants.getProductsSearch}?q=${Uri.encodeQueryComponent(q)}');
+        '${AppConstants.getProductsSearch}?q=${Uri.encodeQueryComponent(q)}',
+        includeUid: false);
     if (searchGet.statusCode == 200) return searchGet;
-    // Fallback: catalog getAll with q, then legacy topProducts.
-    final all = await apiService.postPublic(AppConstants.getProductsAll, {
-      'q': q,
-      'limit': 40,
-      'lat': getLat(),
-      'lng': getLng(),
-    });
+    // Fallback: catalog getAll with q, then topProducts. No distance filter.
+    final all = await apiService.postPublic(
+        AppConstants.getProductsAll,
+        {
+          'q': q,
+          'limit': 40,
+        },
+        includeUid: false);
     if (all.statusCode == 200) return all;
-    return apiService.postPublic(AppConstants.getTopProducts, {
-      'lat': getLat(),
-      'lng': getLng(),
-      'param': q,
-      'q': q,
-      'keyword': q,
-      'name': q,
-      'search': q,
-    });
+    return apiService.postPublic(
+        AppConstants.getTopProducts,
+        {
+          'q': q,
+          'keyword': q,
+          'search': q,
+        },
+        includeUid: false);
   }
 
   Future<Response> getBannerData(var body) async {

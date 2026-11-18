@@ -69,25 +69,55 @@ class HomeParser {
         AppConstants.getBannerData, listingPayload(body));
   }
 
+  /// Product catalog GETs ignore distance. `uid` means seller, not the customer.
+  Map<String, dynamic> productCatalogPayload([dynamic extra]) {
+    final payload = extra is Map
+        ? Map<String, dynamic>.from(extra)
+        : <String, dynamic>{};
+    payload.remove('lat');
+    payload.remove('lng');
+    payload.remove('city_id');
+    payload.remove('uid');
+    payload.remove('user_id');
+    payload.remove('user_uid');
+    return payload;
+  }
+
   Future<Response> getTopProducts(var body) {
     return apiService.postPublic(
-        AppConstants.getTopProducts, listingPayload(body));
+      AppConstants.getTopProducts,
+      productCatalogPayload(body),
+      includeUid: false,
+    );
   }
 
   Future<Response> getProductsPublicHome([Map? extra]) async {
-    final payload = listingPayload(extra);
+    final payload = productCatalogPayload(extra);
     final post = await apiService.postPublic(
-        AppConstants.getProductsPublicHome, payload);
+      AppConstants.getProductsPublicHome,
+      payload,
+      includeUid: false,
+    );
     if (post.statusCode == 200) return post;
-    return apiService.getPublic(AppConstants.getProductsPublicHome);
+    return apiService.getPublic(
+      AppConstants.getProductsPublicHome,
+      includeUid: false,
+    );
   }
 
   Future<Response> getProductsAll([Map? extra]) async {
-    final payload = listingPayload(extra);
-    final post =
-        await apiService.postPublic(AppConstants.getProductsAll, payload);
+    final payload = productCatalogPayload(extra);
+    final post = await apiService.postPublic(
+      AppConstants.getProductsAll,
+      payload,
+      includeUid: false,
+    );
     if (post.statusCode == 200) return post;
-    return apiService.getPublic(AppConstants.getProductsAll);
+    final limit = payload['limit'];
+    final path = limit == null
+        ? AppConstants.getProductsAll
+        : '${AppConstants.getProductsAll}?limit=$limit';
+    return apiService.getPublic(path, includeUid: false);
   }
 
   Future<Response> getTopPartners(var body) async {

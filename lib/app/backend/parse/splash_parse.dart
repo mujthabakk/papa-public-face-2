@@ -10,7 +10,8 @@ class SplashParser {
   SplashParser(
       {required this.apiService, required this.sharedPreferencesManager});
 
-  bool isNewUser() {
+  /// True after the user finishes or skips onboarding once.
+  bool hasSeenOnboarding() {
     return sharedPreferencesManager.getBool('intro_completed');
   }
 

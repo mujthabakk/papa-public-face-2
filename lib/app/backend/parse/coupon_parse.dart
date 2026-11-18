@@ -231,12 +231,14 @@ class CouponParser {
       AppConstants.getProductOffersPublic,
       AppConstants.getProductOffersAll,
     ]) {
-      final post = await apiService.postPublic(path, {});
+      final post =
+          await apiService.postPublic(path, {}, includeUid: false);
       if (post.statusCode == 200 && _hasOfferRows(post.body)) return post;
-      final get = await apiService.getPublic(path);
+      final get = await apiService.getPublic(path, includeUid: false);
       if (get.statusCode == 200 && _hasOfferRows(get.body)) return get;
     }
-    return apiService.getPublic(AppConstants.getProductOffersPublic);
+    return apiService.getPublic(AppConstants.getProductOffersPublic,
+        includeUid: false);
   }
 
   bool _hasOfferRows(dynamic body) {
@@ -256,10 +258,12 @@ class CouponParser {
   }
 
   Future<Response> getProductOfferById(int id) async {
-    final post = await apiService
-        .postPublic(AppConstants.getProductOffersById, {'id': id});
+    final post = await apiService.postPublic(
+        AppConstants.getProductOffersById, {'id': id},
+        includeUid: false);
     if (post.statusCode == 200) return post;
-    return apiService.getPublic('${AppConstants.getProductOffersById}?id=$id');
+    return apiService.getPublic('${AppConstants.getProductOffersById}?id=$id',
+        includeUid: false);
   }
 
   Future<List<CouponsModel>> loadEligibleOffers() async {

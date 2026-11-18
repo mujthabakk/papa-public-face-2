@@ -90,7 +90,7 @@ class Desktop {
       crossAxisCount: productColumns(context),
       mainAxisSpacing: 14,
       crossAxisSpacing: 14,
-      childAspectRatio: of(context) ? 0.74 : 0.68,
+      childAspectRatio: of(context) ? 0.62 : 0.56,
     );
   }
 
@@ -100,7 +100,7 @@ class Desktop {
       crossAxisCount: productColumns(context),
       mainAxisSpacing: 14,
       crossAxisSpacing: 14,
-      childAspectRatio: of(context) ? 0.74 : 0.72,
+      childAspectRatio: of(context) ? 0.62 : 0.56,
     );
   }
 }

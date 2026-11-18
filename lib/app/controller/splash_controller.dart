@@ -12,6 +12,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:salon_user/app/controller/languages_controller.dart';
 import 'package:salon_user/app/helper/locale_helper.dart';
+import 'package:salon_user/app/helper/router.dart';
 
 class SplashController extends GetxController implements GetxService {
   final SplashParser parser;
@@ -171,4 +172,9 @@ class SplashController extends GetxController implements GetxService {
   String getLanguageCode() {
     return parser.getLanguagesCode();
   }
+
+  /// First launch shows onboarding. Later launches go to location select.
+  String get nextRouteAfterSplash => parser.hasSeenOnboarding()
+      ? AppRouter.getChooseLocationRoutes()
+      : AppRouter.getInitialRoute();
 }

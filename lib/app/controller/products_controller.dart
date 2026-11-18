@@ -117,6 +117,10 @@ class ProductsController extends GetxController implements GetxService {
   }
 
   void addToCart(int index) {
+    if (_productsList[index].outOfStock) {
+      showToast('Out of stock'.tr);
+      return;
+    }
     if (Get.find<ProductCartController>().savedInCart.isEmpty) {
       _productsList[index].quantity = 1;
       Get.find<ProductCartController>().addItem(_productsList[index]);

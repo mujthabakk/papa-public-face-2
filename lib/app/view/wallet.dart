@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:intl/intl.dart';
 import 'package:salon_user/app/controller/wallet_controller.dart';
 import 'package:salon_user/app/helper/desktop.dart';
 import 'package:salon_user/app/util/theme.dart';
@@ -64,35 +63,20 @@ class _WalletScreenState extends State<WalletScreen> {
                             ),
                           ),
                           const SizedBox(height: 8),
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            crossAxisAlignment: CrossAxisAlignment.end,
-                            children: [
-                              Text(
-                                NumberFormat('#,###').format(value.amount.round()),
-                                style: ThemeProvider.price(
-                                    size: 36,
-                                    weight: FontWeight.w700,
-                                    color: ThemeProvider.gold),
-                              ),
-                              const SizedBox(width: 8),
-                              Padding(
-                                padding: const EdgeInsets.only(bottom: 6),
-                                child: Text(
-                                  'Wallet'.tr,
-                                  style: ThemeProvider.sans(
-                                      size: 13, color: Colors.white70),
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 6),
                           Text(
                             elitePrice(value.currencySide, value.currencySymbol,
                                 value.amount,
                                 digits: 2),
+                            style: ThemeProvider.price(
+                                size: 36,
+                                weight: FontWeight.w700,
+                                color: ThemeProvider.gold),
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            'Wallet'.tr,
                             style: ThemeProvider.sans(
-                                size: 12, color: ThemeProvider.gold),
+                                size: 12, color: Colors.white70),
                           ),
                         ],
                       ),
@@ -113,9 +97,10 @@ class _WalletScreenState extends State<WalletScreen> {
                       )
                     else
                       ...value.walletList.map((tx) {
-                        final credit =
-                            (tx.type ?? '').toLowerCase().contains('credit') ||
-                                (tx.type ?? '').toLowerCase().contains('add');
+                        final credit = tx.isCredit;
+                        final title = tx.isCashback
+                            ? 'Cashback'.tr
+                            : (tx.type ?? 'Transaction').toUpperCase();
                         return EliteCard(
                           child: Row(
                             children: [
@@ -142,9 +127,21 @@ class _WalletScreenState extends State<WalletScreen> {
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Text(
-                                      (tx.type ?? 'Transaction').toUpperCase(),
+                                      title,
                                       style: ThemeProvider.serif(size: 16),
                                     ),
+                                    if ((tx.note ?? '').isNotEmpty &&
+                                        !tx.isCashback) ...[
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        tx.note!,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: ThemeProvider.sans(
+                                            size: 11,
+                                            color: ThemeProvider.greyColor),
+                                      ),
+                                    ],
                                     const SizedBox(height: 4),
                                     Text(
                                       tx.createdAt ?? '',
@@ -156,12 +153,12 @@ class _WalletScreenState extends State<WalletScreen> {
                                 ),
                               ),
                               Text(
-                                elitePrice(
+                                '${credit ? '+' : ''}${elitePrice(
                                   value.currencySide,
                                   value.currencySymbol,
                                   double.tryParse(tx.amount ?? '0') ?? 0,
                                   digits: 2,
-                                ),
+                                )}',
                                 style: ThemeProvider.sans(
                                   size: 13,
                                   weight: FontWeight.w700,

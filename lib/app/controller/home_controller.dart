@@ -569,13 +569,12 @@ class HomeController extends GetxController
   }
 
   void onProductSeller(SoldByModel seller) {
-    Get.delete<ProductSellerController>(force: true);
-    Get.toNamed(AppRouter.getProductSellerRoutes(), arguments: [
-      seller.sellerUid,
-      seller.displayName,
-      seller.cover ?? '',
-      seller.address ?? '',
-    ]);
+    Get.delete<StoreProductsController>(force: true);
+    Get.toNamed(
+      AppRouter.getStoreProductsRoutes(),
+      arguments: seller,
+      preventDuplicates: false,
+    );
   }
 
   void onAllOffersList() {
@@ -750,6 +749,10 @@ class HomeController extends GetxController
   }
 
   void addToCart(int index) {
+    if (_productsList[index].outOfStock) {
+      showToast('Out of stock'.tr);
+      return;
+    }
     if (Get.find<ProductCartController>().savedInCart.isEmpty) {
       _productsList[index].quantity = 1;
       Get.find<ProductCartController>().addItem(_productsList[index]);

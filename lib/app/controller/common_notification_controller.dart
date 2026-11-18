@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:get/get.dart';
+import 'package:salon_user/app/backend/api/api_response.dart';
 import 'package:salon_user/app/backend/api/handler.dart';
 import 'package:salon_user/app/backend/models/common_notification_model.dart';
 import 'package:salon_user/app/backend/parse/common_notification_parse..dart';
@@ -11,6 +12,7 @@ import 'package:salon_user/app/controller/payment_socket_controller.dart';
 import 'package:salon_user/app/controller/product_order_detail_controller.dart';
 import 'package:salon_user/app/controller/reschedule_slot_controller.dart';
 import 'package:salon_user/app/controller/wallet_controller.dart';
+import 'package:salon_user/app/helper/locale_helper.dart';
 import 'package:salon_user/app/helper/router.dart';
 import 'package:salon_user/app/util/theme.dart';
 
@@ -66,11 +68,14 @@ class CommonNotificationController extends GetxController
   }
 
   void showNotificationDialog(
-      BuildContext context, NotificationItem notification) {
+      BuildContext context, NotificationItem notification) async {
     openNotification(notification);
     final hasAppointment = (notification.data.appointmentId ?? 0) > 0;
     final hasOrder = (notification.data.orderId ?? 0) > 0;
     final isCashback = notification.isCashback;
+    final walletBalance =
+        isCashback ? await refreshWalletAfterCashback() : null;
+    if (!context.mounted) return;
     final business = notification.data.businessName.trim();
     final date = notification.data.date.trim();
     final price = notification.data.price;
@@ -138,6 +143,12 @@ class CommonNotificationController extends GetxController
                     icon: Icons.payments_outlined,
                     label: 'Amount'.tr,
                     value: price.toString(),
+                  ),
+                if (isCashback && walletBalance != null)
+                  _buildDetailRow(
+                    icon: Icons.account_balance_wallet_outlined,
+                    label: 'Wallet balance'.tr,
+                    value: AppCurrency.format(walletBalance),
                   ),
                 const SizedBox(height: 20),
                 if (hasAppointment || hasOrder || isCashback)
@@ -263,17 +274,22 @@ class CommonNotificationController extends GetxController
     );
   }
 
-  Future<void> refreshWalletAfterCashback() async {
+  Future<double?> refreshWalletAfterCashback() async {
     try {
       if (Get.isRegistered<WalletController>()) {
         await Get.find<WalletController>().getWallet();
-        return;
+        return Get.find<WalletController>().amount;
       }
-      if (!Get.isRegistered<WalletParser>()) return;
-      await Get.find<WalletParser>().getMyWalletBalance();
+      if (!Get.isRegistered<WalletParser>()) return null;
+      final response = await Get.find<WalletParser>().getMyWalletBalance();
+      final data = ApiBody.asMap(response.body)?['data'];
+      if (data is Map && data['balance'] != null) {
+        return double.tryParse(data['balance'].toString());
+      }
     } catch (e) {
       debugPrint('refreshWalletAfterCashback: $e');
     }
+    return null;
   }
 
   void onWallet() {
@@ -321,6 +337,9 @@ class CommonNotificationController extends GetxController
       }
       if (response.statusCode != 200 && items.isEmpty) {
         ApiChecker.checkApi(response);
+      }
+      if (items.any((n) => n.isCashback)) {
+        refreshWalletAfterCashback();
       }
     } catch (e) {
       debugPrint('getAllNotifications error: $e');

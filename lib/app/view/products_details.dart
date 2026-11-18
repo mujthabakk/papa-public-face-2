@@ -14,8 +14,6 @@ class ProductsDetailsScreen extends StatefulWidget {
 }
 
 class _ProductsDetailsScreenState extends State<ProductsDetailsScreen> {
-  int _tab = 0;
-
   @override
   Widget build(BuildContext context) {
     return GetBuilder<ProductsDetailsController>(
@@ -180,35 +178,9 @@ class _ProductsDetailsScreenState extends State<ProductsDetailsScreen> {
                       ),
                     ],
                     const SizedBox(height: 12),
-                    Text(
-                      value.productsList.descriptions ?? '',
-                      style: ThemeProvider.sans(size: 13, color: Colors.white70)
-                          .copyWith(height: 1.5),
-                    ),
+                    _productCopy(value),
                     const SizedBox(height: 14),
                     _features(value),
-                    const SizedBox(height: 18),
-                    Row(
-                      children: [
-                        _tabBtn('INGREDIENTS', 0),
-                        const SizedBox(width: 18),
-                        _tabBtn('RITUAL', 1),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      _tab == 0
-                          ? (value.productsList.keyFeatures ??
-                              value.productsList.descriptions ??
-                              '')
-                          : (value.productsList.disclaimer ??
-                              'Apply morning and evening to cleansed skin.'),
-                      style: ThemeProvider.sans(
-                        size: 13,
-                        color: Colors.white70,
-                        style: FontStyle.italic,
-                      ),
-                    ),
                     const SizedBox(height: 24),
                     Center(
                       child: Column(
@@ -228,23 +200,6 @@ class _ProductsDetailsScreenState extends State<ProductsDetailsScreen> {
                         'Optical diffusion for an editorial glow.'),
                     _science('Botanical Integrity', Icons.eco_outlined,
                         'Ethically sourced botanicals, never diluted.'),
-                    if ((value.productsList.disclaimer ?? '').isNotEmpty) ...[
-                      const SizedBox(height: 8),
-                      GestureDetector(
-                        onTap: value.onRateExpand,
-                        child: Text(
-                          value.isOpen ? 'Hide disclaimer' : 'View disclaimer',
-                          style: ThemeProvider.sans(
-                              size: 12, color: ThemeProvider.gold),
-                        ),
-                      ),
-                      if (value.isOpen)
-                        Text(
-                          value.productsList.disclaimer ?? '',
-                          style: ThemeProvider.sans(
-                              size: 12, color: Colors.white70),
-                        ),
-                    ],
                     if (value.relatedList.isNotEmpty) ...[
                       const SizedBox(height: 18),
                       EliteSectionBar(title: 'You May Also Like'.tr),
@@ -280,7 +235,7 @@ class _ProductsDetailsScreenState extends State<ProductsDetailsScreen> {
                                       elitePrice(
                                           value.currencySide,
                                           value.currencySymbol,
-                                          p.sellPrice),
+                                          p.unitPayPrice),
                                       style: ThemeProvider.sans(
                                           size: 12,
                                           color: ThemeProvider.gold),
@@ -383,7 +338,7 @@ class _ProductsDetailsScreenState extends State<ProductsDetailsScreen> {
                               style: ThemeProvider.serif(size: 13)),
                           Text(
                             elitePrice(value.currencySide,
-                                value.currencySymbol, p.sellPrice),
+                                value.currencySymbol, p.unitPayPrice),
                             style: ThemeProvider.sans(
                                 size: 12, color: ThemeProvider.gold),
                           ),
@@ -572,12 +527,71 @@ class _ProductsDetailsScreenState extends State<ProductsDetailsScreen> {
         ),
       ],
       const SizedBox(height: 12),
-      Text(
-        value.productsList.descriptions ?? '',
-        style: ThemeProvider.sans(size: 13, color: Colors.white70)
-            .copyWith(height: 1.5),
-      ),
+      _productCopy(value),
     ];
+  }
+
+  bool _sameCopy(String? a, String? b) {
+    final left = (a ?? '').trim().toLowerCase();
+    final right = (b ?? '').trim().toLowerCase();
+    return left.isNotEmpty && left == right;
+  }
+
+  Widget _productCopy(ProductsDetailsController value) {
+    final description = (value.productsList.descriptions ?? '').trim();
+    final ingredients = (value.productsList.keyFeatures ?? '').trim();
+    final disclaimer = (value.productsList.disclaimer ?? '').trim();
+    final showIngredients =
+        ingredients.isNotEmpty && !_sameCopy(ingredients, description);
+    final showDisclaimer =
+        disclaimer.isNotEmpty && !_sameCopy(disclaimer, description);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (description.isNotEmpty)
+          Text(
+            description,
+            style: ThemeProvider.sans(size: 13, color: Colors.white70)
+                .copyWith(height: 1.5),
+          ),
+        if (showIngredients) ...[
+          const SizedBox(height: 18),
+          Text(
+            'INGREDIENTS'.tr,
+            style: ThemeProvider.sans(
+              size: 11,
+              weight: FontWeight.w700,
+              color: ThemeProvider.gold,
+              letterSpacing: 1.1,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            ingredients,
+            style: ThemeProvider.sans(size: 13, color: Colors.white70)
+                .copyWith(height: 1.5),
+          ),
+        ],
+        if (showDisclaimer) ...[
+          const SizedBox(height: 18),
+          Text(
+            'DISCLAIMER'.tr,
+            style: ThemeProvider.sans(
+              size: 11,
+              weight: FontWeight.w700,
+              color: ThemeProvider.gold,
+              letterSpacing: 1.1,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            disclaimer,
+            style: ThemeProvider.sans(size: 13, color: Colors.white70)
+                .copyWith(height: 1.5),
+          ),
+        ],
+      ],
+    );
   }
 
   Widget _hero(ProductsDetailsController value, {bool tall = false}) {
@@ -739,8 +753,7 @@ class _ProductsDetailsScreenState extends State<ProductsDetailsScreen> {
             ),
           ...List.generate(variants.length, (i) {
             final v = variants[i];
-            final stock =
-                int.tryParse('${v['in_stock'] ?? v['stock'] ?? 0}') ?? 0;
+            final stock = value.variantStock(v);
             final status = int.tryParse('${v['status'] ?? 1}') ?? 1;
             final disabled = status == 0 || stock <= 0;
             final price = double.tryParse('${v['customer_pays'] ?? ''}') ??
@@ -1010,22 +1023,6 @@ class _ProductsDetailsScreenState extends State<ProductsDetailsScreen> {
               overflow: TextOverflow.ellipsis,
               style: ThemeProvider.sans(size: 11, color: Colors.white70)),
         ],
-      ),
-    );
-  }
-
-  Widget _tabBtn(String label, int i) {
-    final on = _tab == i;
-    return GestureDetector(
-      onTap: () => setState(() => _tab = i),
-      child: Text(
-        label,
-        style: ThemeProvider.sans(
-          size: 12,
-          weight: FontWeight.w700,
-          color: on ? Colors.white : ThemeProvider.greyColor,
-          letterSpacing: 1,
-        ),
       ),
     );
   }

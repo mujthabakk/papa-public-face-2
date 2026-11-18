@@ -22,16 +22,19 @@ class ProductsDetailsParser {
       payload['product_id'] = id;
     }
     final byId = await apiService.postPublic(
-        AppConstants.getProductsById, payload);
+        AppConstants.getProductsById, payload,
+        includeUid: false);
     if (byId.statusCode == 200) return byId;
 
     final get = await apiService.getPublic(
-        '${AppConstants.getProductsById}?id=${payload['id']}');
+        '${AppConstants.getProductsById}?id=${payload['id']}',
+        includeUid: false);
     if (get.statusCode == 200) return get;
 
     // Alias getProductInfo
     final info = await apiService.postPublic(
-        AppConstants.getProductsInfo, payload);
+        AppConstants.getProductsInfo, payload,
+        includeUid: false);
     if (info.statusCode == 200) return info;
 
     return apiService.postPrivate(
@@ -43,20 +46,24 @@ class ProductsDetailsParser {
 
   Future<Response> getVariants(int productId) async {
     final body = {'id': productId};
-    final post =
-        await apiService.postPublic(AppConstants.getProductsVariants, body);
+    final post = await apiService.postPublic(
+        AppConstants.getProductsVariants, body,
+        includeUid: false);
     if (post.statusCode == 200) return post;
     return apiService.getPublic(
-        '${AppConstants.getProductsVariants}?id=$productId');
+        '${AppConstants.getProductsVariants}?id=$productId',
+        includeUid: false);
   }
 
   Future<Response> getGallery(int productId) async {
     final body = {'id': productId};
-    final post =
-        await apiService.postPublic(AppConstants.getProductsGallery, body);
+    final post = await apiService.postPublic(
+        AppConstants.getProductsGallery, body,
+        includeUid: false);
     if (post.statusCode == 200) return post;
     return apiService.getPublic(
-        '${AppConstants.getProductsGallery}?id=$productId');
+        '${AppConstants.getProductsGallery}?id=$productId',
+        includeUid: false);
   }
 
   String getCurrencyCode() {

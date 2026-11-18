@@ -40,9 +40,40 @@ class SoldByModel {
     return id ?? 0;
   }
 
+  static int? _readId(Map<String, dynamic> json, List<String> keys) {
+    for (final key in keys) {
+      final value = int.tryParse('${json[key] ?? ''}');
+      if (value != null && value > 0) return value;
+    }
+    return null;
+  }
+
   SoldByModel.fromJson(Map<String, dynamic> json) {
-    id = int.tryParse(json['id']?.toString() ?? '');
-    uid = int.tryParse(json['uid']?.toString() ?? '') ?? id;
+    id = _readId(json, const [
+      'id',
+      'uid',
+      'user_id',
+      'seller_id',
+      'freelancer_id',
+      'freelacer_id',
+      'store_id',
+    ]);
+    uid = _readId(json, const [
+      'uid',
+      'user_id',
+      'seller_id',
+      'freelancer_id',
+      'freelacer_id',
+      'id',
+    ]);
+    final user = json['user'] ?? json['seller'] ?? json['owner'];
+    if ((uid ?? 0) <= 0 && user is Map) {
+      uid = _readId(Map<String, dynamic>.from(user), const [
+        'uid',
+        'id',
+        'user_id',
+      ]);
+    }
     lastName = json['last_name']?.toString();
     firstName = json['first_name']?.toString();
     name = json['name']?.toString() ??
