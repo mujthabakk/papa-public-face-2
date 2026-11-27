@@ -135,40 +135,51 @@ class _CouponScreenState extends State<CouponScreen> {
                     if (Get.isRegistered<WalletController>())
                       const SizedBox(height: 16),
                     if (value.action != 'browse') ...[
-                      TextField(
-                        controller: _manualCode,
-                        textCapitalization: TextCapitalization.characters,
-                        style: ThemeProvider.sans(size: 13),
-                        cursorColor: _ticketRed,
-                        decoration: InputDecoration(
-                          isDense: true,
-                          hintText: 'Enter Coupon Code'.tr,
-                          hintStyle: ThemeProvider.sans(
-                            size: 13,
-                            color: ThemeProvider.greyColor,
-                          ),
-                          contentPadding: const EdgeInsets.symmetric(
-                              horizontal: 14, vertical: 14),
-                          suffixIcon: TextButton(
-                            onPressed: () =>
-                                value.applyCouponByCode(_manualCode.text),
-                            child: Text('APPLY'.tr,
+                      EliteCard(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text('ENTER COUPON CODE'.tr,
                               style: ThemeProvider.sans(
-                                size: 12,
-                                weight: FontWeight.w700,
-                                color: _ticketRed,
+                                size: 10,
+                                color: ThemeProvider.gold,
+                                letterSpacing: 1.2,
                               ),
                             ),
-                          ),
-                          enabledBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(10),
-                            borderSide:
-                                const BorderSide(color: Color(0xFF3A3A3A)),
-                          ),
-                          focusedBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(10),
-                            borderSide: const BorderSide(color: _ticketRed),
-                          ),
+                            const SizedBox(height: 8),
+                            TextField(
+                              controller: _manualCode,
+                              textCapitalization:
+                                  TextCapitalization.characters,
+                              style: ThemeProvider.sans(size: 14),
+                              decoration: InputDecoration(
+                                hintText: 'Type code here',
+                                hintStyle: ThemeProvider.sans(
+                                  size: 13,
+                                  color: ThemeProvider.greyColor,
+                                ),
+                                suffixIcon: TextButton(
+                                  onPressed: () =>
+                                      value.applyCouponByCode(_manualCode.text),
+                                  child: Text('APPLY'.tr,
+                                    style: ThemeProvider.sans(
+                                      size: 12,
+                                      weight: FontWeight.w700,
+                                      color: ThemeProvider.gold,
+                                    ),
+                                  ),
+                                ),
+                                enabledBorder: const UnderlineInputBorder(
+                                  borderSide:
+                                      BorderSide(color: Color(0xFF2A2A2A)),
+                                ),
+                                focusedBorder: const UnderlineInputBorder(
+                                  borderSide:
+                                      BorderSide(color: ThemeProvider.gold),
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                       const SizedBox(height: 16),
@@ -199,278 +210,266 @@ class _CouponScreenState extends State<CouponScreen> {
     );
   }
 
-  static const Color _ticketRed = Color(0xFFE53935);
-  static const Color _ticketRedDark = Color(0xFFB71C1C);
-
   Widget _couponCard(CouponController value, CouponsModel coupon) {
-    final selected = value.action == 'browse'
-        ? (coupon.id ?? 0) > 0 && value.pendingCoupon.id == coupon.id
-        : value.selectedCouponCode == coupon.id.toString();
+    final selected = value.selectedCouponCode == coupon.id.toString();
     final days = _daysLeft(coupon.expire);
+    final scopeLabel = coupon.isPublicScope ? 'PUBLIC' : 'PARTNER';
     final used = coupon.alreadyUsed;
     final locked = !coupon.canApply && !used;
-    final disabled = used || locked;
-    final stripColor = disabled ? const Color(0xFF9E9E9E) : _ticketRed;
-    final desc = (coupon.shortDescriptions ?? '').trim();
-    final hasUpto = (coupon.upto ?? 0) > 0;
-    final subtitle = hasUpto
-        ? '${coupon.discountLabel} · Up to ${elitePrice('', '', coupon.upto)}'
-        : coupon.discountLabel;
-    final validity = days == null
-        ? 'Valid on all days'
-        : (days == 0 ? 'Expires today' : 'Valid for $days more days');
-
+    // Opened from checkout: show only the coupon, not partners/services.
+    final fromCheckout = value.action != 'browse';
     return Opacity(
-      opacity: used ? 0.55 : 1,
+      opacity: used ? 0.42 : 1,
       child: Container(
-        margin: const EdgeInsets.only(bottom: 14),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(
-            color: selected ? _ticketRed : Colors.transparent,
-            width: 1.5,
-          ),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: IntrinsicHeight(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+      margin: const EdgeInsets.only(bottom: 18),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
             children: [
-              _ticketStrip(coupon.code ?? '', stripColor),
               Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 12, 12, 10),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Expanded(
-                            child: Text(
-                              coupon.name ?? 'Get ${coupon.discountLabel}',
-                              style: ThemeProvider.sans(
-                                size: 14,
-                                weight: FontWeight.w700,
-                                color: disabled
-                                    ? const Color(0xFF9E9E9E)
-                                    : const Color(0xFF1A1A1A),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          _applyButton(value, coupon, selected, disabled,
-                              used ? 'USED' : (locked ? 'LOCKED' : null)),
-                        ],
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        subtitle,
-                        style: ThemeProvider.sans(
-                          size: 12,
-                          weight: FontWeight.w700,
-                          color: disabled
-                              ? const Color(0xFF9E9E9E)
-                              : _ticketRed,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      const _DottedDivider(),
-                      const SizedBox(height: 8),
-                      Text(
-                        validity,
-                        style: ThemeProvider.sans(
-                          size: 11,
-                          weight: FontWeight.w600,
-                          color: const Color(0xFF333333),
-                        ),
-                      ),
-                      if (desc.isNotEmpty) ...[
-                        const SizedBox(height: 4),
-                        Text(
-                          desc,
-                          style: ThemeProvider.sans(
-                            size: 11,
-                            color: const Color(0xFF555555),
-                          ),
-                        ),
-                      ],
-                      if (locked) ...[
-                        const SizedBox(height: 4),
-                        Text(
-                          'For first-time users only'.tr,
-                          style: ThemeProvider.sans(
-                            size: 10,
-                            color: const Color(0xFF9E9E9E),
-                          ),
-                        ),
-                      ],
-                      if (coupon.partners.isNotEmpty) ...[
-                        const SizedBox(height: 10),
-                        Text('VALID AT'.tr,
-                          style: ThemeProvider.sans(
-                            size: 10,
-                            weight: FontWeight.w700,
-                            color: const Color(0xFF9E9E9E),
-                            letterSpacing: 1,
-                          ),
-                        ),
-                        const SizedBox(height: 6),
-                        ...coupon.partners
-                            .map((p) => _partnerCard(value, p)),
-                      ],
-                      if (coupon.services.isNotEmpty) ...[
-                        const SizedBox(height: 10),
-                        Text('SERVICES'.tr,
-                          style: ThemeProvider.sans(
-                            size: 10,
-                            weight: FontWeight.w700,
-                            color: const Color(0xFF9E9E9E),
-                            letterSpacing: 1,
-                          ),
-                        ),
-                        const SizedBox(height: 6),
-                        SizedBox(
-                          height: 140,
-                          child: ListView.separated(
-                            scrollDirection: Axis.horizontal,
-                            itemCount: coupon.services.length,
-                            separatorBuilder: (_, __) =>
-                                const SizedBox(width: 10),
-                            itemBuilder: (_, i) =>
-                                _serviceCard(coupon.services[i]),
-                          ),
-                        ),
-                      ],
-                      const SizedBox(height: 8),
-                      Row(
-                        children: [
-                          InkWell(
-                            onTap: () {
-                              Clipboard.setData(
-                                  ClipboardData(text: coupon.code ?? ''));
-                              successToast('Code copied');
-                            },
-                            child: Text(
-                              'Copy code'.tr,
-                              style: ThemeProvider.sans(
-                                size: 11,
-                                weight: FontWeight.w600,
-                                color: _ticketRed,
-                              ).copyWith(
-                                decoration: TextDecoration.underline,
-                                decorationColor: _ticketRed,
-                              ),
-                            ),
-                          ),
-                          const Spacer(),
-                          if (coupon.canBook)
-                            InkWell(
-                              onTap: () => value.bookOffer(coupon),
-                              child: Text(
-                                '${'Book now'.tr} ›',
-                                style: ThemeProvider.sans(
-                                  size: 11,
-                                  weight: FontWeight.w700,
-                                  color: _ticketRedDark,
-                                ),
-                              ),
-                            ),
-                        ],
-                      ),
-                    ],
+                child: Text(
+                  coupon.name ?? 'Reward',
+                  style:
+                      ThemeProvider.serif(size: 18, color: ThemeProvider.gold),
+                ),
+              ),
+              if (used || locked)
+                Container(
+                  margin: const EdgeInsets.only(right: 8),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF2A2A2A),
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(color: ThemeProvider.greyColor),
+                  ),
+                  child: Text(
+                    (used ? 'ALREADY USED' : 'FIRST USER ONLY').tr,
+                    style: ThemeProvider.sans(
+                      size: 9,
+                      weight: FontWeight.w800,
+                      color: ThemeProvider.greyColor,
+                      letterSpacing: 0.6,
+                    ),
+                  ),
+                ),
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                decoration: BoxDecoration(
+                  color: ThemeProvider.gold.withOpacity(0.15),
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(color: ThemeProvider.gold),
+                ),
+                child: Text(
+                  coupon.discountLabel,
+                  style: ThemeProvider.sans(
+                    size: 10,
+                    weight: FontWeight.w800,
+                    color: ThemeProvider.gold,
+                    letterSpacing: 0.6,
                   ),
                 ),
               ),
             ],
           ),
-        ),
-      ),
-    );
-  }
-
-  Widget _ticketStrip(String code, Color color) {
-    return Container(
-      width: 44,
-      color: color,
-      child: Stack(
-        children: [
-          Center(
-            child: RotatedBox(
-              quarterTurns: 3,
-              child: Text(
-                code.toUpperCase(),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: ThemeProvider.sans(
-                  size: 13,
-                  weight: FontWeight.w700,
-                  color: Colors.white,
-                  letterSpacing: 1.2,
-                ),
-              ),
-            ),
-          ),
-          // Ticket notches cut into the left edge.
-          Positioned.fill(
-            child: LayoutBuilder(
-              builder: (_, c) {
-                const notch = 12.0;
-                final count = (c.maxHeight / 48).floor().clamp(2, 6);
-                final gap = c.maxHeight / (count + 1);
-                return Stack(
-                  children: List.generate(count, (i) {
-                    return Positioned(
-                      left: -notch / 2,
-                      top: gap * (i + 1) - notch / 2,
-                      child: Container(
-                        width: notch,
-                        height: notch,
-                        decoration: const BoxDecoration(
-                          color: ThemeProvider.backgroundColor,
-                          shape: BoxShape.circle,
+          const SizedBox(height: 10),
+          EliteCard(
+            borderColor: selected
+                ? ThemeProvider.gold
+                : const Color(0xFF2C2C2C),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (_imageUrl(coupon.coverPath).isNotEmpty) ...[
+                      SizedBox(
+                        height: 140,
+                        width: double.infinity,
+                        child: EliteNetworkImage(
+                          url: _imageUrl(coupon.coverPath),
+                          height: 140,
+                          radius: BorderRadius.circular(10),
                         ),
                       ),
-                    );
-                  }),
-                );
-              },
-            ),
+                      const SizedBox(height: 12),
+                    ],
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        _chip(scopeLabel),
+                        if ((coupon.upto ?? 0) > 0)
+                          _chip('UP TO ${elitePrice('', '', coupon.upto)}'),
+                        if (days != null)
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 8, vertical: 4),
+                            decoration: BoxDecoration(
+                              color: ThemeProvider.gold,
+                              borderRadius: BorderRadius.circular(20),
+                            ),
+                            child: Text('${days} ${'DAYS LEFT'.tr}',
+                              style: ThemeProvider.sans(
+                                size: 9,
+                                weight: FontWeight.w800,
+                                color: Colors.black,
+                                letterSpacing: 0.6,
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                    if ((coupon.shortDescriptions ?? '').isNotEmpty) ...[
+                      const SizedBox(height: 10),
+                      Text(
+                        coupon.shortDescriptions ?? '',
+                        style: ThemeProvider.sans(
+                            size: 13, color: Colors.white70),
+                      ),
+                    ],
+                    if (!fromCheckout && coupon.partners.isNotEmpty) ...[
+                      const SizedBox(height: 12),
+                      Text('VALID AT'.tr,
+                        style: ThemeProvider.sans(
+                          size: 10,
+                          color: ThemeProvider.greyColor,
+                          letterSpacing: 1,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      ...coupon.partners
+                          .map((p) => _partnerCard(value, p)),
+                    ],
+                    if (!fromCheckout && coupon.services.isNotEmpty) ...[
+                      const SizedBox(height: 12),
+                      Text('SERVICES'.tr,
+                        style: ThemeProvider.sans(
+                          size: 10,
+                          color: ThemeProvider.greyColor,
+                          letterSpacing: 1,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      SizedBox(
+                        height: 158,
+                        child: ListView.separated(
+                          scrollDirection: Axis.horizontal,
+                          itemCount: coupon.services.length,
+                          separatorBuilder: (_, __) =>
+                              const SizedBox(width: 10),
+                          itemBuilder: (_, i) =>
+                              _serviceCard(coupon.services[i]),
+                        ),
+                      ),
+                    ],
+                    if (!fromCheckout && coupon.canBook) ...[
+                      const SizedBox(height: 14),
+                      EliteGoldButton(
+                        label: 'BOOK NOW'.tr,
+                        onTap: () => value.bookOffer(coupon),
+                      ),
+                    ],
+                    const SizedBox(height: 12),
+                    Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: ThemeProvider.backgroundColor,
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text('COUPON CODE'.tr,
+                                    style: ThemeProvider.sans(
+                                      size: 10,
+                                      color: ThemeProvider.greyColor,
+                                      letterSpacing: 1,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    coupon.code ?? '',
+                                    style: ThemeProvider.serif(
+                                        size: 18, color: ThemeProvider.gold),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            OutlinedButton.icon(
+                              onPressed: () {
+                                Clipboard.setData(
+                                    ClipboardData(text: coupon.code ?? ''));
+                                successToast('Code copied');
+                              },
+                              icon: const Icon(Icons.copy, size: 14),
+                              label: Text('Copy Code'.tr,
+                                style: ThemeProvider.sans(
+                                    size: 11, weight: FontWeight.w600),
+                              ),
+                              style: OutlinedButton.styleFrom(
+                                foregroundColor: ThemeProvider.gold,
+                                side: const BorderSide(
+                                    color: ThemeProvider.gold),
+                                visualDensity: VisualDensity.compact,
+                              ),
+                            ),
+                            if (fromCheckout) ...[
+                              const SizedBox(width: 8),
+                              ElevatedButton(
+                                onPressed: (used || locked)
+                                    ? null
+                                    : () => value.applyFromCard(coupon),
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: ThemeProvider.gold,
+                                  foregroundColor: Colors.black,
+                                  disabledBackgroundColor:
+                                      const Color(0xFF2A2A2A),
+                                  visualDensity: VisualDensity.compact,
+                                  elevation: 0,
+                                ),
+                                child: Text(
+                                  (selected ? 'APPLIED' : 'APPLY').tr,
+                                  style: ThemeProvider.sans(
+                                    size: 11,
+                                    weight: FontWeight.w700,
+                                    color: (used || locked)
+                                        ? ThemeProvider.greyColor
+                                        : Colors.black,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                  ],
+                ),
           ),
         ],
       ),
+    ),
     );
   }
 
-  Widget _applyButton(CouponController value, CouponsModel coupon,
-      bool selected, bool disabled, String? disabledLabel) {
-    final label = disabled
-        ? disabledLabel!
-        : (selected ? 'APPLIED' : 'APPLY');
-    final bg = disabled
-        ? const Color(0xFFE0E0E0)
-        : (selected ? _ticketRed : _ticketRed.withOpacity(0.12));
-    final fg = disabled
-        ? const Color(0xFF9E9E9E)
-        : (selected ? Colors.white : _ticketRed);
-    return InkWell(
-      borderRadius: BorderRadius.circular(6),
-      onTap: disabled ? null : () => value.applyFromCard(coupon),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-        decoration: BoxDecoration(
-          color: bg,
-          borderRadius: BorderRadius.circular(6),
-        ),
-        child: Text(
-          label.tr,
-          style: ThemeProvider.sans(
-            size: 11,
-            weight: FontWeight.w800,
-            color: fg,
-            letterSpacing: 0.6,
-          ),
+  Widget _chip(String label) {
+    if (label.isEmpty) return const SizedBox.shrink();
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(
+        color: const Color(0xFF2A2A2A),
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Text(
+        label,
+        style: ThemeProvider.sans(
+          size: 10,
+          weight: FontWeight.w700,
+          color: Colors.white70,
+          letterSpacing: 0.4,
         ),
       ),
     );
@@ -486,7 +485,7 @@ class _CouponScreenState extends State<CouponScreen> {
         child: Container(
           padding: const EdgeInsets.all(8),
           decoration: BoxDecoration(
-            color: const Color(0xFFF5F5F5),
+            color: const Color(0xFF2A2A2A),
             borderRadius: BorderRadius.circular(12),
           ),
           child: Row(
@@ -497,9 +496,9 @@ class _CouponScreenState extends State<CouponScreen> {
                     ? Container(
                         width: 56,
                         height: 56,
-                        color: _ticketRed.withOpacity(0.2),
+                        color: ThemeProvider.gold.withOpacity(0.2),
                         child: const Icon(Icons.storefront,
-                            size: 22, color: _ticketRed),
+                            size: 22, color: ThemeProvider.gold),
                       )
                     : EliteNetworkImage(url: cover, width: 56, height: 56),
               ),
@@ -515,9 +514,9 @@ class _CouponScreenState extends State<CouponScreen> {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: ThemeProvider.sans(
-                        size: 12,
+                        size: 13,
                         weight: FontWeight.w700,
-                        color: const Color(0xFF1A1A1A),
+                        color: Colors.white,
                       ),
                     ),
                     if ((partner.type ?? '').isNotEmpty)
@@ -525,7 +524,7 @@ class _CouponScreenState extends State<CouponScreen> {
                         partner.type!.toUpperCase(),
                         style: ThemeProvider.sans(
                           size: 10,
-                          color: _ticketRed,
+                          color: ThemeProvider.gold,
                           letterSpacing: 0.6,
                         ),
                       ),
@@ -542,7 +541,7 @@ class _CouponScreenState extends State<CouponScreen> {
                   ],
                 ),
               ),
-              const Icon(Icons.chevron_right, color: _ticketRed),
+              const Icon(Icons.chevron_right, color: ThemeProvider.gold),
             ],
           ),
         ),
@@ -564,9 +563,9 @@ class _CouponScreenState extends State<CouponScreen> {
                 ? Container(
                     height: 90,
                     width: 140,
-                    color: const Color(0xFFF5F5F5),
+                    color: const Color(0xFF2A2A2A),
                     child: const Icon(Icons.spa_outlined,
-                        color: _ticketRed),
+                        color: ThemeProvider.gold),
                   )
                 : EliteNetworkImage(
                     url: cover,
@@ -583,7 +582,7 @@ class _CouponScreenState extends State<CouponScreen> {
             style: ThemeProvider.sans(
               size: 12,
               weight: FontWeight.w600,
-              color: const Color(0xFF1A1A1A),
+              color: Colors.white,
             ),
           ),
           if (price > 0)
@@ -592,7 +591,7 @@ class _CouponScreenState extends State<CouponScreen> {
               style: ThemeProvider.sans(
                 size: 12,
                 weight: FontWeight.w700,
-                color: _ticketRed,
+                color: ThemeProvider.gold,
               ),
             ),
         ],
@@ -617,30 +616,5 @@ class _CouponScreenState extends State<CouponScreen> {
     } catch (_) {
       return null;
     }
-  }
-}
-
-class _DottedDivider extends StatelessWidget {
-  const _DottedDivider();
-
-  @override
-  Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (_, c) {
-        final count = (c.maxWidth / 5).floor();
-        return Row(
-          children: List.generate(
-            count,
-            (_) => Expanded(
-              child: Container(
-                height: 1,
-                margin: const EdgeInsets.symmetric(horizontal: 1),
-                color: const Color(0xFFBDBDBD),
-              ),
-            ),
-          ),
-        );
-      },
-    );
   }
 }

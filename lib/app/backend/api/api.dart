@@ -445,7 +445,7 @@ class ApiService extends GetxService {
       ..writeln('┌────────────── API RESPONSE ─────────────')
       ..writeln('│ URL      : $url')
       ..writeln('│ Status   : ${response.statusCode} ${response.statusText ?? ''}')
-      ..writeln('│ Body     : ${_pretty(response.body)}')
+      ..writeln('│ Body     : ${_short(_pretty(response.body))}')
       ..writeln('└─────────────────────────────────────────');
     _print(buffer.toString());
   }
@@ -483,6 +483,15 @@ class ApiService extends GetxService {
           '${auth.substring(0, 12)}...${auth.substring(auth.length - 6)}';
     }
     return copy;
+  }
+
+  /// Set true to print full response bodies while debugging an endpoint.
+  static const bool logFullBodies = false;
+
+  String _short(String text) {
+    const max = 1000;
+    if (logFullBodies || text.length <= max) return text;
+    return '${text.substring(0, max)}\n│ … (${text.length} chars, truncated)';
   }
 
   String _pretty(dynamic value) {
