@@ -125,6 +125,16 @@ class AppConstants {
   static const String getProductsAll = 'api/v1/products/getAll';
   static const String getProductsSearch = 'api/v1/products/search';
   static const String getProductsById = 'api/v1/products/getById';
+  static const String productCartAmount = 'api/v1/products/cartAmount';
+  static const String productGetCartAmount = 'api/v1/products/getCartAmount';
+  static const String productCartAmountAlias = 'api/v1/product/cartAmount';
+  static const String productCheckStock = 'api/v1/products/checkStock';
+  static const String productGetAffiliateMarket =
+      'api/v1/products/getAffiliateMarket';
+  static const String productJoinAffiliate = 'api/v1/products/joinAffiliate';
+  static const String productMyAffiliate = 'api/v1/products/myAffiliate';
+  static const String productGetAffiliate = 'api/v1/products/getAffiliate';
+  static const String productValidateCoupon = 'api/v1/products/validateCoupon';
   static const String getProductsVariants = 'api/v1/products/getVariants';
   static const String getProductsGallery = 'api/v1/products/getGallery';
   static const String getProductsBySeller = 'api/v1/products/getBySeller';

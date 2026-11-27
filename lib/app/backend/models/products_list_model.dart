@@ -74,6 +74,17 @@ class ProductsListModel {
   double? shopPrice;
   double? taxableValue;
   double? taxableAmount;
+  double? unitAmount;
+  double? quantityAmount;
+  double? originalAmount;
+  double? gstAmount;
+  double? totalAmount;
+  double? grandAmount;
+  double deliveryCharge = 0;
+  int? maxQty;
+  String stockMessage = '';
+  bool stockBlocked = false;
+  bool amountsAreQuoted = false;
   double? customerPays;
   double? taxRate;
   String taxType = '';
@@ -230,16 +241,23 @@ class ProductsListModel {
         }
       }
     }
-    taxableValue =
-        double.tryParse(json['taxable_value']?.toString() ?? '') ?? 0;
+    taxableValue = double.tryParse(
+          json['taxable_value']?.toString() ??
+              json['taxable']?.toString() ??
+              '',
+        ) ??
+        0;
     taxableAmount = double.tryParse(
           json['taxable_amount']?.toString() ??
               json['tax_amount']?.toString() ??
               json['vat_amount']?.toString() ??
               json['gst_amount']?.toString() ??
+              json['gst']?.toString() ??
+              json['tax']?.toString() ??
               '',
         ) ??
         0;
+    applyQuote(json, fromFetch: true);
     customerPays =
         double.tryParse(json['customer_pays']?.toString() ?? '') ?? 0;
     taxRate = double.tryParse(json['tax_rate']?.toString() ?? '') ?? 0;
@@ -247,7 +265,7 @@ class ProductsListModel {
     taxInclusive = json['tax_inclusive'] == true ||
         json['tax_inclusive']?.toString() == '1' ||
         json['tax_mode']?.toString() == 'inclusive';
-    hydrateTax();
+    if (!amountsAreQuoted) hydrateTax();
 
     if (json['quantity'] != null &&
         json['quantity'] != 0 &&
@@ -303,6 +321,16 @@ class ProductsListModel {
     data['shop_price'] = shopPrice;
     data['taxable_value'] = taxableValue;
     data['taxable_amount'] = taxableAmount;
+    data['unit_amount'] = unitAmount;
+    data['quantity_amount'] = quantityAmount;
+    data['original_amount'] = originalAmount;
+    data['gst'] = gstAmount;
+    data['total_amount'] = totalAmount;
+    data['grand_total'] = grandAmount;
+    data['delivery_charge'] = deliveryCharge;
+    data['max_qty'] = maxQty;
+    data['stock_message'] = stockMessage;
+    data['amounts_quoted'] = amountsAreQuoted;
     data['customer_pays'] = customerPays;
     data['tax_rate'] = taxRate;
     data['tax_type'] = taxType;
@@ -310,7 +338,117 @@ class ProductsListModel {
     return data;
   }
 
-  bool get outOfStock => (inStock ?? 0) <= 0;
+  bool get outOfStock => stockBlocked || (inStock ?? 0) <= 0;
+
+  bool get canIncrease {
+    if (outOfStock) return false;
+    final max = maxQty ?? 0;
+    if (max > 0 && quantity >= max) return false;
+    return true;
+  }
+
+  double get eachPrice {
+    if ((unitAmount ?? 0) > 0) return unitAmount!;
+    return unitPayPrice;
+  }
+
+  double get lineAmount {
+    if (amountsAreQuoted && (quantityAmount ?? 0) > 0) return quantityAmount!;
+    final qty = quantity < 1 ? 0 : quantity;
+    return eachPrice * qty;
+  }
+
+  double get lineOriginal {
+    if (amountsAreQuoted && (originalAmount ?? 0) > 0) return originalAmount!;
+    return lineTaxableValue;
+  }
+
+  double get lineGst {
+    if (amountsAreQuoted && (gstAmount ?? 0) > 0) return gstAmount!;
+    if (amountsAreQuoted && (taxableAmount ?? 0) > 0) return taxableAmount!;
+    return lineTaxAmount;
+  }
+
+  double get lineTaxable {
+    if (amountsAreQuoted && (taxableValue ?? 0) > 0) return taxableValue!;
+    return lineTaxableValue;
+  }
+
+  double get lineTotal {
+    if (amountsAreQuoted && (totalAmount ?? 0) > 0) return totalAmount!;
+    if (amountsAreQuoted && (grandAmount ?? 0) > 0) return grandAmount!;
+    return lineAmount + deliveryCharge;
+  }
+
+  void applyQuote(Map<String, dynamic> json, {bool fromFetch = false}) {
+    double? numOf(List<String> keys) {
+      for (final key in keys) {
+        final value = double.tryParse(json[key]?.toString() ?? '');
+        if (value != null) return value;
+      }
+      return null;
+    }
+
+    final unit = numOf(const ['unit_amount', 'unit_price']);
+    final line = numOf(const ['quantity_amount', 'qty_amount', 'line_amount']);
+    final original = numOf(const ['original_amount']);
+    final taxable = numOf(const ['taxable', 'taxable_amount']);
+    final gst = numOf(const ['gst', 'tax', 'gst_amount']);
+    final total = numOf(const ['total_amount']);
+    final grand = numOf(const ['grand_total']);
+    final delivery = numOf(const [
+      'delivery_charge',
+      'delivery_charges',
+      'shipping_charge',
+      'shipping',
+      'delivery_fee',
+    ]);
+    final max = int.tryParse(
+        '${json['max_qty'] ?? json['stock_available'] ?? ''}');
+    if (unit != null) unitAmount = unit;
+    if (line != null) quantityAmount = line;
+    if (original != null) originalAmount = original;
+    if (taxable != null) taxableValue = taxable;
+    if (gst != null) {
+      gstAmount = gst;
+      taxableAmount = gst;
+    }
+    if (total != null) totalAmount = total;
+    if (grand != null) grandAmount = grand;
+    if (delivery != null) deliveryCharge = delivery;
+    if (max != null && max > 0) maxQty = max;
+    bool isOff(dynamic value) =>
+        value == false ||
+        value == 0 ||
+        value?.toString() == '0' ||
+        value?.toString() == 'false';
+    final blocked = json['out_of_stock']?.toString() == '1' ||
+        json['out_of_stock'] == true ||
+        isOff(json['ok']) ||
+        isOff(json['in_stock']);
+    if (json.containsKey('out_of_stock') ||
+        json.containsKey('ok') ||
+        json.containsKey('in_stock')) {
+      stockBlocked = blocked;
+      if (blocked) {
+        inStock = 0;
+        final message =
+            (json['stock_message'] ?? json['message'] ?? 'Stock not available')
+                .toString()
+                .trim();
+        stockMessage = message.isEmpty ? 'Stock not available' : message;
+      } else {
+        stockMessage = '';
+        if ((inStock ?? 0) <= 0) inStock = 1;
+      }
+    } else if (json['stock_message'] != null) {
+      stockMessage = json['stock_message'].toString().trim();
+    }
+    if (line != null || total != null) amountsAreQuoted = true;
+    if (fromFetch && (json['quantity_amount'] == null && json['total_amount'] == null)) {
+      amountsAreQuoted = json['amounts_quoted'] == true;
+    }
+  }
 
   double get unitPayPrice {
     if ((customerPays ?? 0) > 0) return customerPays!;

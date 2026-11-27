@@ -94,6 +94,11 @@ class NotificationItem {
         title.toLowerCase().contains('cashback credited');
   }
 
+  bool get isAffiliateCommission {
+    final blob = '$type $title'.toLowerCase();
+    return blob.contains('affiliate');
+  }
+
   bool get isCompleted =>
       !isCancelled &&
       (data.appointmentStatus == 4 || _blob.contains('complet'));

@@ -155,14 +155,6 @@ class _HomeScreenState extends State<HomeScreen> {
                                               title: 'No products yet',
                                               icon: Icons.shopping_bag_outlined,
                                             ),
-                                      if (value.productSellers.isNotEmpty) ...[
-                                        EliteSectionHeader(
-                                          title: 'Stores'.tr,
-                                          action: 'VIEW ALL'.tr,
-                                          onAction: value.onProductStores,
-                                        ),
-                                        _productStores(value),
-                                      ],
                                     ],
                                     if (HomeSections.showPartners &&
                                         value.topPartners.isNotEmpty) ...[
@@ -170,6 +162,15 @@ class _HomeScreenState extends State<HomeScreen> {
                                         title: 'Top Partners'.tr,
                                       ),
                                       _topPartners(value),
+                                    ],
+                                    if (HomeSections.showProducts &&
+                                        value.productSellers.isNotEmpty) ...[
+                                      EliteSectionHeader(
+                                        title: 'Stores'.tr,
+                                        action: 'VIEW ALL'.tr,
+                                        onAction: value.onProductStores,
+                                      ),
+                                      _productStores(value),
                                     ],
                                   ],
                                 ),

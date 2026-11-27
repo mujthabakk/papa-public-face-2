@@ -31,11 +31,14 @@ android {
     }
 
   
-    kotlinOptions {
-        jvmTarget = JavaVersion.VERSION_11.toString()
-    }
 
     sourceSets["main"].java.srcDir("src/main/kotlin")
+
+    // AGP ignores dot-files in assets by default ("._*" pattern), which drops
+    // flutter_assets/.env and makes dotenv.load() crash at startup.
+    androidResources {
+        ignoreAssetsPattern = "!.svn:!.git:!.ds_store:!*.scc:!CVS:!thumbs.db:!picasa.ini:!*~"
+    }
 
     signingConfigs {
         create("release") {
@@ -60,7 +63,18 @@ android {
         
  isMinifyEnabled = false
             isShrinkResources = false
-            signingConfig = signingConfigs.getByName("release")        }
+            // Use the release keystore when present; otherwise fall back to the debug key.
+            signingConfig = if (file("papabear.keystore").exists())
+                signingConfigs.getByName("release")
+            else
+                signingConfigs.getByName("debug")
+        }
+    }
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_11)
     }
 }
 
@@ -69,9 +83,7 @@ flutter {
 }
 
 dependencies {
-    val kotlinVersion = "2.1.0" // or "1.7.10"
-    implementation("org.jetbrains.kotlin:kotlin-stdlib-jdk7:$kotlinVersion")
-    implementation(platform("com.google.firebase:firebase-bom:33.5.0"))
+        implementation(platform("com.google.firebase:firebase-bom:33.5.0"))
     implementation("com.google.firebase:firebase-analytics")
     
 }

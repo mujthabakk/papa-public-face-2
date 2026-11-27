@@ -6,7 +6,6 @@ import 'package:salon_user/app/controller/product_payment_controller.dart';
 import 'package:salon_user/app/env.dart';
 import 'package:salon_user/app/helper/desktop.dart';
 import 'package:salon_user/app/helper/map_style.dart';
-import 'package:salon_user/app/helper/tax_availability.dart';
 import 'package:salon_user/app/util/theme.dart';
 import 'package:salon_user/app/view/widgets/elite_ui.dart';
 
@@ -330,12 +329,8 @@ class _ProductPaymentScreenState extends State<ProductPaymentScreen> {
                           style: ThemeProvider.sans(size: 13)),
                     ),
                     Text(
-                      elitePrice(
-                          value.currencySide,
-                          value.currencySymbol,
-                          TaxAvailability.showTax && p.lineTaxableValue > 0
-                              ? p.lineTaxableValue
-                              : p.unitPayPrice * p.quantity,
+                      elitePrice(value.currencySide, value.currencySymbol,
+                          p.lineAmount,
                           digits: 2),
                       style: ThemeProvider.price(
                           size: 13, weight: FontWeight.w600),
@@ -346,12 +341,8 @@ class _ProductPaymentScreenState extends State<ProductPaymentScreen> {
           const Divider(color: Color(0xFF2A2A2A)),
           _row(
               'Original Amount'.tr,
-              elitePrice(
-                  value.currencySide,
-                  value.currencySymbol,
-                  TaxAvailability.showTax && cart.taxableValue > 0
-                      ? cart.taxableValue
-                      : cart.totalPrice,
+              elitePrice(value.currencySide, value.currencySymbol,
+                  cart.displayOriginal,
                   digits: 2)),
           if (value.discount > 0)
             _row(
@@ -362,28 +353,22 @@ class _ProductPaymentScreenState extends State<ProductPaymentScreen> {
                 'Wallet',
                 '-${elitePrice(value.currencySide, value.currencySymbol, value.walletDiscount, digits: 2)}'),
           _row(
-              'Delivery',
+              'Delivery charge'.tr,
+              cart.displayDelivery <= 0
+                  ? 'Free delivery'.tr
+                  : elitePrice(value.currencySide, value.currencySymbol,
+                      cart.displayDelivery,
+                      digits: 2)),
+          _row(
+              'Taxable'.tr,
               elitePrice(value.currencySide, value.currencySymbol,
-                  value.deliveryPrice,
+                  cart.displayTaxable,
                   digits: 2)),
-          if (TaxAvailability.showTax) ...[
-            _row(
-                'Taxable',
-                elitePrice(
-                    value.currencySide,
-                    value.currencySymbol,
-                    value.taxableValue > 0
-                        ? value.taxableValue
-                        : cart.taxableValue,
-                    digits: 2)),
-            _row(
-                cart.taxTypeLabel,
-                elitePrice(
-                    value.currencySide,
-                    value.currencySymbol,
-                    value.taxAmount > 0 ? value.taxAmount : cart.taxAmount,
-                    digits: 2)),
-          ],
+          _row(
+              'GST'.tr,
+              elitePrice(value.currencySide, value.currencySymbol,
+                  cart.displayGst,
+                  digits: 2)),
           const Divider(color: Color(0xFF2A2A2A)),
           Text('TOTAL AMOUNT'.tr,
               style: ThemeProvider.sans(

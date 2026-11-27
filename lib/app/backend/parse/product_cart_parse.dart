@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter/cupertino.dart';
+import 'package:get/get.dart';
 import 'package:salon_user/app/backend/api/api.dart';
 import 'package:salon_user/app/backend/models/products_list_model.dart';
 import 'package:salon_user/app/helper/shared_pref.dart';
@@ -12,6 +13,27 @@ class ProductCartParser {
 
   ProductCartParser(
       {required this.apiService, required this.sharedPreferencesManager});
+
+  Future<Response> cartAmount(List<Map<String, dynamic>> orders) async {
+    final body = <String, dynamic>{'orders': orders};
+    if (orders.length == 1) {
+      body['id'] = orders.first['id'];
+      body['product_id'] = orders.first['id'];
+      body['quantity'] = orders.first['quantity'];
+      body['qty'] = orders.first['quantity'];
+    }
+    Response? last;
+    for (final path in [
+      AppConstants.productCartAmount,
+      AppConstants.productGetCartAmount,
+      AppConstants.productCartAmountAlias,
+      AppConstants.productCheckStock,
+    ]) {
+      last = await apiService.postPublic(path, body, includeUid: false);
+      if (last.statusCode == 200) return last;
+    }
+    return last ?? const Response(statusCode: 1);
+  }
 
   void saveProduct(List<ProductsListModel> product) {
     List<String> carts = [];
@@ -29,7 +51,7 @@ class ProductCartParser {
 
   List<ProductsListModel> getProduct() {
     List<String>? carts = [];
-    if (sharedPreferencesManager.isKeyExists('savedProducts') ?? false) {
+    if (sharedPreferencesManager.isKeyExists('savedProducts')) {
       carts = sharedPreferencesManager.getStringList('savedProducts');
     }
     List<ProductsListModel> cartList = <ProductsListModel>[];

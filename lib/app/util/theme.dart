@@ -27,6 +27,9 @@ class ThemeProvider {
   static const double radius = 14;
   static const double radiusSm = 10;
 
+  /// Applied to every page. 1 is the original size.
+  static const double textScale = 0.9;
+
   static const String fontRegular = 'regular';
   static const String fontMedium = 'medium';
   static const String fontSemiBold = 'semibold';
@@ -202,3 +205,34 @@ ThemeData _eliteTheme() {
 
 ThemeData light = _eliteTheme();
 ThemeData dark = _eliteTheme();
+
+
+/// App-wide text sizing. Small text shrinks a little (stays readable),
+/// headings and big numbers shrink more. The phone's own font-size setting
+/// is capped at 100% so large system fonts don't blow up layouts.
+class AppTextScaler extends TextScaler {
+  const AppTextScaler(this.system);
+
+  final double system;
+
+  static const double _knee = 12;
+  static const double _aboveKnee = 0.65;
+
+  @override
+  double scale(double fontSize) {
+    final f = fontSize * system.clamp(0.85, 1.0);
+    final small = ThemeProvider.textScale;
+    if (f <= _knee) return f * small;
+    return _knee * small + (f - _knee) * _aboveKnee;
+  }
+
+  @override
+  double get textScaleFactor => scale(14) / 14;
+
+  @override
+  bool operator ==(Object other) =>
+      other is AppTextScaler && other.system == system;
+
+  @override
+  int get hashCode => system.hashCode;
+}

@@ -73,8 +73,10 @@ class CommonNotificationController extends GetxController
     final hasAppointment = (notification.data.appointmentId ?? 0) > 0;
     final hasOrder = (notification.data.orderId ?? 0) > 0;
     final isCashback = notification.isCashback;
-    final walletBalance =
-        isCashback ? await refreshWalletAfterCashback() : null;
+    final isAffiliate = notification.isAffiliateCommission;
+    final walletBalance = isCashback || isAffiliate
+        ? await refreshWalletAfterCashback()
+        : null;
     if (!context.mounted) return;
     final business = notification.data.businessName.trim();
     final date = notification.data.date.trim();
@@ -144,20 +146,20 @@ class CommonNotificationController extends GetxController
                     label: 'Amount'.tr,
                     value: price.toString(),
                   ),
-                if (isCashback && walletBalance != null)
+                if ((isCashback || isAffiliate) && walletBalance != null)
                   _buildDetailRow(
                     icon: Icons.account_balance_wallet_outlined,
                     label: 'Wallet balance'.tr,
                     value: AppCurrency.format(walletBalance),
                   ),
                 const SizedBox(height: 20),
-                if (hasAppointment || hasOrder || isCashback)
+                if (hasAppointment || hasOrder || isCashback || isAffiliate)
                   SizedBox(
                     width: double.infinity,
                     child: ElevatedButton(
                       onPressed: () {
                         Get.back();
-                        if (isCashback) {
+                        if (isCashback || isAffiliate) {
                           onWallet();
                         } else if (hasAppointment) {
                           onAppointment(notification.data.appointmentId!);
@@ -175,7 +177,7 @@ class CommonNotificationController extends GetxController
                         ),
                       ),
                       child: Text(
-                        isCashback
+                        isCashback || isAffiliate
                             ? 'View Wallet'.tr
                             : hasAppointment
                                 ? 'View Appointment'.tr
@@ -261,7 +263,7 @@ class CommonNotificationController extends GetxController
     if (notification.isUnread) {
       readNotifications(notification.id);
     }
-    if (notification.isCashback) {
+    if (notification.isCashback || notification.isAffiliateCommission) {
       refreshWalletAfterCashback();
     }
     final bookId = notification.data.payBookId;
@@ -338,7 +340,7 @@ class CommonNotificationController extends GetxController
       if (response.statusCode != 200 && items.isEmpty) {
         ApiChecker.checkApi(response);
       }
-      if (items.any((n) => n.isCashback)) {
+      if (items.any((n) => n.isCashback || n.isAffiliateCommission)) {
         refreshWalletAfterCashback();
       }
     } catch (e) {

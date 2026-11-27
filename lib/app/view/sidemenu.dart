@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:salon_user/app/controller/account_controller.dart';
+import 'package:salon_user/app/controller/affiliate_controller.dart';
 import 'package:salon_user/app/controller/reset_password_controller.dart';
 import 'package:salon_user/app/controller/tabs_controller.dart';
 import 'package:salon_user/app/env.dart';
@@ -144,6 +145,12 @@ class _SideMenuScreenState extends State<SideMenuScreen> {
                         Navigator.pop(context);
                         Get.toNamed(AppRouter.referAndEarnRoutes);
                       }, highlight: true),
+                    if (value.parser.haveLoggedIn())
+                      _item(Icons.groups_outlined, 'Affiliate Market', () {
+                        Navigator.pop(context);
+                        Get.delete<AffiliateController>(force: true);
+                        Get.toNamed(AppRouter.getAffiliateMarketRoutes());
+                      }),
                     _item(Icons.settings_outlined, 'Settings', () {
                       Navigator.pop(context);
                       Get.delete<ResetPasswordController>(force: true);

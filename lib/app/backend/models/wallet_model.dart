@@ -19,6 +19,11 @@ class WalletModel {
     return blob.contains('cashback');
   }
 
+  bool get isAffiliate {
+    final blob = '${type ?? ''} ${note ?? ''}'.toLowerCase();
+    return blob.contains('affiliate');
+  }
+
   bool get isCredit {
     final blob = '${type ?? ''} ${note ?? ''}'.toLowerCase();
     return isCashback ||

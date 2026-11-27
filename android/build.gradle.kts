@@ -1,24 +1,7 @@
-buildscript {
-    val kotlin_version by extra("2.1.0")
-
-    repositories {
-        google()
-        mavenCentral()
-        jcenter()
-    }
-
-    dependencies {
-        classpath("com.android.tools.build:gradle:8.1.4")
-        classpath("org.jetbrains.kotlin:kotlin-gradle-plugin:$kotlin_version")
-        classpath("com.google.gms:google-services:4.3.13")
-    }
-}
-
 allprojects {
     repositories {
         google()
         mavenCentral()
-        jcenter()
     }
 }
 
@@ -30,6 +13,20 @@ rootProject.layout.buildDirectory.set(newBuildDir)
 subprojects {
     val newSubprojectBuildDir = newBuildDir.dir(project.name)
     project.layout.buildDirectory.set(newSubprojectBuildDir)
+}
+
+// Some Flutter plugins (e.g. geocoding_android) still compile against API 33,
+// but their AndroidX dependencies require 34+. Force a modern compileSdk.
+subprojects {
+    plugins.withId("com.android.library") {
+        extensions.configure<com.android.build.api.variant.LibraryAndroidComponentsExtension>("androidComponents") {
+            finalizeDsl {
+                it.compileSdk = 36
+                // AGP 9 + builtInKotlin=false doesn't register src/main/kotlin for plugins.
+                it.sourceSets.getByName("main").java.srcDir("src/main/kotlin")
+            }
+        }
+    }
 }
 
 subprojects {

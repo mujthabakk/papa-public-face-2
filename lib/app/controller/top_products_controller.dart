@@ -117,7 +117,7 @@ class TopProductsControllrer extends GetxController implements GetxService {
         checkCartData();
         update();
       } else {
-        showToast('We already have product with other freelancer'.tr);
+        showToast('Your cart already has products from another store. Clear the cart to add this one.'.tr);
         update();
       }
     }

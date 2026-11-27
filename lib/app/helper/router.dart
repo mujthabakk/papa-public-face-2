@@ -1,6 +1,7 @@
 import 'package:get/get.dart';
 import 'package:salon_user/app/helper/post_login_nav.dart';
 import 'package:salon_user/app/backend/binding/account_binding.dart';
+import 'package:salon_user/app/backend/binding/affiliate_binding.dart';
 import 'package:salon_user/app/backend/binding/account_chat_binding.dart';
 import 'package:salon_user/app/backend/binding/add_review_binding.dart';
 import 'package:salon_user/app/backend/binding/address_binding.dart';
@@ -63,6 +64,7 @@ import 'package:salon_user/app/backend/binding/top_specialist_binding.dart';
 import 'package:salon_user/app/backend/binding/wallet_binding.dart';
 import 'package:salon_user/app/backend/binding/welcome_binding.dart';
 import 'package:salon_user/app/view/account.dart';
+import 'package:salon_user/app/view/affiliate_market.dart';
 import 'package:salon_user/app/view/account_chat.dart';
 import 'package:salon_user/app/view/add_review.dart';
 import 'package:salon_user/app/view/address.dart';
@@ -178,6 +180,7 @@ class AppRouter {
   static const String selectedServicesRoutes = '/selected_services';
   static const String packagesDetailsRoutes = '/packages_details';
   static const String couponRoutes = '/coupon';
+  static const String affiliateMarketRoutes = '/affiliate_market';
   static const String timedOfferRoutes = '/timed_offer';
   static const String slotRoutes = '/slot';
   static const String rescheduleslotRoutes = '/reschedule_slot';
@@ -258,6 +261,7 @@ class AppRouter {
   static String getSelectedServicesRoutes() => selectedServicesRoutes;
   static String getPackagesDetailsRoutes() => packagesDetailsRoutes;
   static String getCouponRoutes() => couponRoutes;
+  static String getAffiliateMarketRoutes() => affiliateMarketRoutes;
   static String getAfterPaymentRoutes() => afterPaymentRoutes;
   static String getTimedOfferRoutes() => timedOfferRoutes;
   static String getSlotRoutes() => slotRoutes;
@@ -479,6 +483,10 @@ class AppRouter {
         page: () => const CouponScreen(),
         binding: CouponBinding(),
         fullscreenDialog: true),
+    GetPage(
+        name: affiliateMarketRoutes,
+        page: () => const AffiliateMarketScreen(),
+        binding: AffiliateBinding()),
     GetPage(
         name: timedOfferRoutes,
         page: () => const TimedOfferScreen(),

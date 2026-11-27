@@ -3,9 +3,11 @@ import 'package:get/get.dart';
 import 'package:salon_user/app/backend/api/api_response.dart';
 import 'package:salon_user/app/backend/api/handler.dart';
 import 'package:salon_user/app/backend/models/coupons_model.dart';
+import 'package:salon_user/app/backend/parse/affiliate_parse.dart';
 import 'package:salon_user/app/backend/parse/coupon_parse.dart';
 import 'package:salon_user/app/controller/individual_payment_controller.dart';
 import 'package:salon_user/app/controller/payment_controller.dart';
+import 'package:salon_user/app/controller/product_cart_controller.dart';
 import 'package:salon_user/app/controller/product_payment_controller.dart';
 import 'package:salon_user/app/controller/service_cart_controller.dart';
 import 'package:salon_user/app/controller/services_controller.dart';
@@ -155,6 +157,7 @@ class CouponController extends GetxController implements GetxService {
     } else {
       ApiChecker.checkApi(response);
     }
+    _preselectPendingCoupon();
     update();
   }
 
@@ -254,6 +257,43 @@ class CouponController extends GetxController implements GetxService {
     return true;
   }
 
+  /// Coupon the user picked from an offer (or already applied at checkout).
+  CouponsModel get pendingCoupon => Get.isRegistered<ServiceCartController>()
+      ? Get.find<ServiceCartController>().selectedCoupon
+      : CouponsModel();
+
+  void _preselectPendingCoupon() {
+    if (action == 'browse' || selectedCouponCode.isNotEmpty) return;
+    final id = pendingCoupon.id ?? 0;
+    if (id > 0 && _couponList.any((c) => c.id == id)) {
+      selectedCouponCode = id.toString();
+    }
+  }
+
+  /// APPLY on a coupon card.
+  /// Checkout: applies it straight away and returns to checkout.
+  /// Offers page: remembers it so checkout applies it automatically.
+  Future<void> applyFromCard(CouponsModel coupon) async {
+    final id = coupon.id;
+    if (id == null) return;
+    if (action == 'browse') {
+      if (!canUseOffer(coupon)) return;
+      if (Get.isRegistered<ServiceCartController>()) {
+        Get.find<ServiceCartController>().onSaveCoupon(coupon);
+      }
+      selectedCouponCode = id.toString();
+      update();
+      showToast('${coupon.code ?? 'Coupon'} ${'will be applied at checkout'.tr}');
+      if (coupon.canBook) bookOffer(coupon);
+      return;
+    }
+    selectedCouponCode = '';
+    saveCoupon(id);
+    if (selectedCouponCode == id.toString()) {
+      await onSaveCoupon();
+    }
+  }
+
   void bookOffer(CouponsModel coupon) {
     if (!canUseOffer(coupon)) return;
     if (!coupon.canBook) return;
@@ -342,7 +382,7 @@ class CouponController extends GetxController implements GetxService {
             (element) => element.id.toString() == selectedCouponCodeTemp);
       }
     }
-    if (cartValue! < savedCoupon.minCartValue!) {
+    if ((cartValue ?? 0) < (savedCoupon.minCartValue ?? 0)) {
       Get.snackbar(
         '', // Empty title as we'll use messageText
         '',
@@ -466,7 +506,7 @@ class CouponController extends GetxController implements GetxService {
                           ),
                           const SizedBox(width: 6),
                           Text(
-                            'Add ${AppCurrency.format(savedCoupon.minCartValue! - cartValue!)} more to apply this coupon',
+                            'Add ${AppCurrency.format((savedCoupon.minCartValue ?? 0) - (cartValue ?? 0))} more to apply this coupon',
                             style: const TextStyle(
                               color: Colors.white,
                               fontSize: 13,
@@ -528,6 +568,7 @@ class CouponController extends GetxController implements GetxService {
       }
     }
     if (matched == null) {
+      if (action == 'product' && await _applyAffiliateCode(trimmed)) return;
       showToast(validated.message.isNotEmpty
           ? validated.message
           : 'Invalid coupon code.');
@@ -542,6 +583,34 @@ class CouponController extends GetxController implements GetxService {
     selectedCouponCode = matched.id.toString();
     update();
     await onSaveCoupon();
+  }
+
+  Future<bool> _applyAffiliateCode(String code) async {
+    if (!Get.isRegistered<AffiliateParser>() ||
+        !Get.isRegistered<ProductCartController>() ||
+        !Get.isRegistered<ProductPaymentController>()) {
+      return false;
+    }
+    final cart = Get.find<ProductCartController>();
+    final ids = cart.savedInCart
+        .map((item) => item.id ?? 0)
+        .where((id) => id > 0)
+        .toList();
+    final result = await Get.find<AffiliateParser>().validateCoupon(
+      code: code,
+      productIds: ids,
+      total: cart.totalPrice,
+    );
+    if (!result.ok) {
+      if (result.message.isNotEmpty) showToast(result.message);
+      return result.message.isNotEmpty;
+    }
+    Get.find<ProductPaymentController>().applyAffiliateCode(result.code);
+    successToast(result.message.isEmpty
+        ? 'Affiliate code applied'.tr
+        : result.message);
+    Get.back();
+    return true;
   }
 
   Future<void> onSaveCoupon() async {

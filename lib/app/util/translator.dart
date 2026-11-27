@@ -381,10 +381,10 @@ class LocaleString extends Translations {
           "Location services are disabled": "Location services are disabled",
           "Location permissions are permanently denied, we cannot request permissions":
               "Location permissions are permanently denied, we cannot request permissions",
-          "We already have product with other freelancer":
-              "We already have product with other freelancer",
-          "We already have service or package with other business or with freelancer":
-              "We already have service or package with other business or with freelancer",
+          "Your cart already has products from another store. Clear the cart to add this one.":
+              "Your cart already has products from another store. Clear the cart to add this one.",
+          "Your cart already has services from another salon. Clear the cart to add this one.":
+              "Your cart already has services from another salon. Clear the cart to add this one.",
           "Sorry we deliver the order near to":
               "Sorry we deliver the order near to",
           "Appoinments once placed cannot be cancelled and non-refundable":
@@ -418,8 +418,6 @@ class LocaleString extends Translations {
           "Successfully Added": "Successfully Added",
           "Successfully Updated": "Successfully Updated",
           "Please select payment method": "Please select payment method",
-          "We have already select product with other freelancer":
-              "We have already select product with other freelancer",
           "Share with buddies": "Share with buddies",
           "Copied to clipboard": "Copied to clipboard",
           "Hey Buddy download": "Hey Buddy download",
@@ -1074,10 +1072,10 @@ class LocaleString extends Translations {
           "Location services are disabled": "स्थान सेवाएं अक्षम हैं",
           "Location permissions are permanently denied, we cannot request permissions":
               "स्थान की अनुमति को स्थायी रूप से अस्वीकार कर दिया जाता है, हम अनुमतियों का अनुरोध नहीं कर सकते",
-          "We already have product with other freelancer":
-              "हमारे पास पहले से ही अन्य फ्रीलांसर के साथ उत्पाद है",
-          "We already have service or package with other salon or with freelancer":
-              "हमारे पास पहले से ही अन्य सैलून के साथ या फ्रीलांसर के साथ सेवा या पैकेज है",
+          "Your cart already has products from another store. Clear the cart to add this one.":
+              "आपके कार्ट में पहले से किसी दूसरे स्टोर के उत्पाद हैं। इसे जोड़ने के लिए कार्ट खाली करें।",
+          "Your cart already has services from another salon. Clear the cart to add this one.":
+              "आपके कार्ट में पहले से किसी दूसरे सैलून की सेवाएं हैं। इसे जोड़ने के लिए कार्ट खाली करें।",
           "Sorry we deliver the order near to":
               "क्षमा करें, हम ऑर्डर के पास वितरित करते हैं",
           "Appoinments once placed cannot be cancelled and non-refundable":
@@ -1109,8 +1107,6 @@ class LocaleString extends Translations {
           "Successfully Added": "सफलतापूर्वक शामिल",
           "Successfully Updated": "सफलतापूर्वक उत्परिवर्तित",
           "Please select payment method": "कृपया भुगतान विधि का चयन करें",
-          "We have already select product with other freelancer":
-              "हम पहले से ही अन्य फ्रीलांसर के साथ उत्पाद का चयन कर चुके हैं",
           "Share with buddies": "मित्रों के साथ साझा करें",
           "Copied to clipboard": "क्लिपबोर्ड पर नकल",
           "Hey Buddy download": "हे दोस्त डाउनलोड",
@@ -1494,10 +1490,10 @@ class LocaleString extends Translations {
               "Los servicios de ubicación están deshabilitados",
           "Location permissions are permanently denied, we cannot request permissions":
               "Los permisos de ubicación se denegan permanentemente, no podemos solicitar permisos",
-          "We already have product with other freelancer":
-              "Ya tenemos producto con otro profesional independiente",
-          "We already have service or package with other salon or with freelancer":
-              "Ya tenemos servicio o paquete con otro salón o con Freelancer",
+          "Your cart already has products from another store. Clear the cart to add this one.":
+              "Tu carrito ya tiene productos de otra tienda. Vacía el carrito para añadir este.",
+          "Your cart already has services from another salon. Clear the cart to add this one.":
+              "Tu carrito ya tiene servicios de otro salón. Vacía el carrito para añadir este.",
           "Sorry we deliver the order near to":
               "Lo siento, entregamos el pedido cerca de",
           "Appoinments once placed cannot be cancelled and non-refundable":
@@ -1531,8 +1527,6 @@ class LocaleString extends Translations {
           "Successfully Added": "Agregado exitosamente",
           "Successfully Updated": "Actualizado exitosamente",
           "Please select payment method": "Seleccione el método de pago",
-          "We have already select product with other freelancer":
-              "Ya tenemos un producto seleccionado con otro freelancer",
           "Share with buddies": "Compartir con amigos",
           "Copied to clipboard": "Copiado al portapapeles",
           "Hey Buddy download": "Hey Buddy Descargar",
@@ -1927,10 +1921,10 @@ class LocaleString extends Translations {
           "Location services are disabled": "خدمات الموقع معطلة",
           "Location permissions are permanently denied, we cannot request permissions":
               "يتم رفض أذونات الموقع بشكل دائم ، لا يمكننا طلب أذونات",
-          "We already have product with other freelancer":
-              "لدينا بالفعل منتج مع مستقل آخر",
-          "We already have service or package with other salon or with freelancer":
-              "لدينا بالفعل خدمة أو حزمة مع صالون آخر أو مع Freelancer",
+          "Your cart already has products from another store. Clear the cart to add this one.":
+              "سلتك تحتوي بالفعل على منتجات من متجر آخر. أفرغ السلة لإضافة هذا.",
+          "Your cart already has services from another salon. Clear the cart to add this one.":
+              "سلتك تحتوي بالفعل على خدمات من صالون آخر. أفرغ السلة لإضافة هذا.",
           "Sorry we deliver the order near to": "آسف نحن نقدم الطلب بالقرب من",
           "Appoinments once placed cannot be cancelled and non-refundable":
               "لا يمكن إلغاء التوعية بمجرد وضعها وغير قابلة للاسترداد",
@@ -1961,8 +1955,6 @@ class LocaleString extends Translations {
           "Successfully Added": "أضيف بنجاح",
           "Successfully Updated": "تم التحديث بنجاح",
           "Please select payment method": "الرجاء تحديد طريقة الدفع",
-          "We have already select product with other freelancer":
-              "لقد اخترنا بالفعل منتجًا مع Freelancer الآخر",
           "Share with buddies": "مشاركة مع الأصدقاء",
           "Copied to clipboard": "نسخ إلى الحافظة",
           "Hey Buddy download": "يا صديقي تنزيل",

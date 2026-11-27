@@ -6,7 +6,6 @@ import 'package:salon_user/app/controller/tabs_controller.dart';
 import 'package:salon_user/app/env.dart';
 import 'package:salon_user/app/helper/desktop.dart';
 import 'package:salon_user/app/helper/router.dart';
-import 'package:salon_user/app/helper/tax_availability.dart';
 import 'package:salon_user/app/util/theme.dart';
 import 'package:salon_user/app/view/widgets/elite_ui.dart';
 
@@ -257,8 +256,14 @@ class _CartScreenState extends State<CartScreen> {
                               weight: FontWeight.w700,
                               color: ThemeProvider.gold),
                         ),
+                        if (item.stockMessage.isNotEmpty)
+                          Text(
+                            item.stockMessage,
+                            style: ThemeProvider.sans(
+                                size: 11, color: const Color(0xFFFF6B6B)),
+                          ),
                         Text(
-                          '${elitePrice(value.currencySide, value.currencySymbol, item.sellPrice, digits: 2)} each',
+                          '${elitePrice(value.currencySide, value.currencySymbol, item.eachPrice, digits: 2)} ${'each'.tr}',
                           style: ThemeProvider.sans(
                               size: 10, color: ThemeProvider.greyColor),
                         ),
@@ -319,26 +324,28 @@ class _CartScreenState extends State<CartScreen> {
                 children: [
                   _bill(
                       'Original Amount'.tr,
-                      elitePrice(
-                          value.currencySide,
-                          value.currencySymbol,
-                          TaxAvailability.showTax &&
-                                  productCart.taxableValue > 0
-                              ? productCart.taxableValue
-                              : productCart.totalPrice,
+                      elitePrice(value.currencySide, value.currencySymbol,
+                          productCart.displayOriginal,
                           digits: 2)),
-                  if (TaxAvailability.showTax) ...[
-                    _bill(
-                        'Taxable',
-                        elitePrice(value.currencySide, value.currencySymbol,
-                            productCart.taxableValue,
-                            digits: 2)),
-                    _bill(
-                        productCart.taxTypeLabel,
-                        elitePrice(value.currencySide, value.currencySymbol,
-                            productCart.taxAmount,
-                            digits: 2)),
-                  ],
+                  _bill(
+                      'Taxable'.tr,
+                      elitePrice(value.currencySide, value.currencySymbol,
+                          productCart.displayTaxable,
+                          digits: 2)),
+                  _bill(
+                      'GST'.tr,
+                      elitePrice(value.currencySide, value.currencySymbol,
+                          productCart.displayGst,
+                          digits: 2)),
+                  _bill(
+                      'Delivery charge'.tr,
+                      productCart.displayDelivery <= 0
+                          ? 'Free delivery'.tr
+                          : elitePrice(
+                              value.currencySide,
+                              value.currencySymbol,
+                              productCart.displayDelivery,
+                              digits: 2)),
                   const SizedBox(height: 10),
                   Text('TOTAL AMOUNT'.tr,
                       style: ThemeProvider.sans(
@@ -349,7 +356,7 @@ class _CartScreenState extends State<CartScreen> {
                     children: [
                       Text(
                         elitePrice(value.currencySide, value.currencySymbol,
-                            productCart.grandTotal,
+                            productCart.displayTotal,
                             digits: 2),
                         style: ThemeProvider.price(
                             size: 28,

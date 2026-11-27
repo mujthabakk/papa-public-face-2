@@ -7,6 +7,7 @@ import 'package:razorpay_flutter/razorpay_flutter.dart';
 import 'package:salon_user/app/backend/api/handler.dart';
 import 'package:salon_user/app/backend/models/address_model.dart';
 import 'package:salon_user/app/backend/models/coupons_model.dart';
+import 'package:salon_user/app/controller/service_cart_controller.dart';
 import 'package:salon_user/app/backend/models/individual_model.dart';
 import 'package:salon_user/app/backend/models/owner_info_model.dart';
 import 'package:salon_user/app/backend/models/owner_user_model.dart';
@@ -82,11 +83,13 @@ class ProductPaymentController extends GetxController implements GetxService {
 
   String offerId = '';
   String offerName = '';
+  String affiliateCode = '';
 
   bool get hasCoupon {
     final code = (_selectedCoupon.code ?? '').trim();
     final name = offerName.trim();
     return code.isNotEmpty ||
+        affiliateCode.trim().isNotEmpty ||
         (_selectedCoupon.id ?? 0) > 0 ||
         (name.isNotEmpty && name != 'null');
   }
@@ -139,11 +142,34 @@ class ProductPaymentController extends GetxController implements GetxService {
     getMyWalletAmount();
     getFreelancerByID();
     getSavedAddress();
+    _applyPendingOfferCoupon();
 
     _razorpay = Razorpay();
     _razorpay.on(Razorpay.EVENT_PAYMENT_SUCCESS, _handlePaymentSuccess);
     _razorpay.on(Razorpay.EVENT_PAYMENT_ERROR, _handlePaymentError);
     _razorpay.on(Razorpay.EVENT_EXTERNAL_WALLET, _handleExternalWallet);
+  }
+
+  /// Coupon picked on the Offers page carries over to checkout.
+  /// Service-only offers are skipped for product orders.
+  void _applyPendingOfferCoupon() {
+    if (!Get.isRegistered<ServiceCartController>()) return;
+    final c = Get.find<ServiceCartController>().selectedCoupon;
+    final hasCoupon = (c.code ?? '').isNotEmpty || (c.id ?? 0) > 0;
+    final serviceOnly =
+        c.services.isNotEmpty || (c.serviceIds ?? '').trim().isNotEmpty;
+    if (hasCoupon && !serviceOnly) {
+      Future.microtask(() => onSaveCoupon(c, ask: false));
+    }
+  }
+
+  void _clearPendingOfferCoupon() {
+    if (Get.isRegistered<ServiceCartController>() &&
+        (_selectedCoupon.id ?? 0) > 0 &&
+        Get.find<ServiceCartController>().selectedCoupon.id ==
+            _selectedCoupon.id) {
+      Get.find<ServiceCartController>().onSaveCoupon(CouponsModel());
+    }
   }
 
   @override
@@ -304,26 +330,7 @@ class ProductPaymentController extends GetxController implements GetxService {
           showToast(
               '${'Sorry we deliver the order near to'.tr} ${parser.getAllowedDeliveryRadius()}KM');
         } else {
-          if (Get.find<ProductCartController>().shippingMethod == 0) {
-            double distancePricer =
-                distance * Get.find<ProductCartController>().shippingPrice;
-
-            double deliveryGst = distancePricer *
-                (Get.find<ProductCartController>().orderTax / 100);
-
-            double finalAmt = distancePricer + deliveryGst;
-
-            _deliveryPrice = double.parse((finalAmt).toStringAsFixed(2));
-          } else {
-            double deliveryGst =
-                Get.find<ProductCartController>().shippingPrice *
-                    (Get.find<ProductCartController>().orderTax / 100);
-
-            double finalAmt =
-                Get.find<ProductCartController>().shippingPrice + deliveryGst;
-
-            _deliveryPrice = double.parse((finalAmt).toStringAsFixed(2));
-          }
+          _deliveryPrice = Get.find<ProductCartController>().displayDelivery;
           haveFairDeliveryRadius = true;
         }
         update();
@@ -359,26 +366,7 @@ class ProductPaymentController extends GetxController implements GetxService {
           showToast(
               '${'Sorry we deliver the order near to'.tr} ${parser.getAllowedDeliveryRadius()}KM');
         } else {
-          if (Get.find<ProductCartController>().shippingMethod == 0) {
-            double distancePricer =
-                distance * Get.find<ProductCartController>().shippingPrice;
-
-            double deliveryGst = distancePricer *
-                (Get.find<ProductCartController>().orderTax / 100);
-
-            double finalAmt = distancePricer + deliveryGst;
-
-            _deliveryPrice = double.parse((finalAmt).toStringAsFixed(2));
-          } else {
-            double deliveryGst =
-                Get.find<ProductCartController>().shippingPrice *
-                    (Get.find<ProductCartController>().orderTax / 100);
-
-            double finalAmt =
-                Get.find<ProductCartController>().shippingPrice + deliveryGst;
-
-            _deliveryPrice = double.parse((finalAmt).toStringAsFixed(2));
-          }
+          _deliveryPrice = Get.find<ProductCartController>().displayDelivery;
           haveFairDeliveryRadius = true;
         }
         update();
@@ -553,7 +541,20 @@ class ProductPaymentController extends GetxController implements GetxService {
     _selectedCoupon = CouponsModel();
     offerId = '';
     offerName = '';
+    affiliateCode = '';
     _discount = 0;
+  }
+
+  void applyAffiliateCode(String code) {
+    final trimmed = code.trim();
+    if (trimmed.isEmpty) return;
+    _selectedCoupon = CouponsModel();
+    offerId = '';
+    offerName = trimmed;
+    affiliateCode = trimmed;
+    _discount = 0;
+    calculateAllCharge();
+    update();
   }
 
   Future<void> onSaveCoupon(CouponsModel offer, {bool ask = true}) async {
@@ -570,7 +571,12 @@ class ProductPaymentController extends GetxController implements GetxService {
     _selectedCoupon = offer;
     offerId = offer.id.toString();
     offerName = offer.name.toString();
+    affiliateCode = '';
     update();
+    if (Get.isRegistered<ProductCartController>()) {
+      await Get.find<ProductCartController>().refreshQuote();
+      _deliveryPrice = Get.find<ProductCartController>().displayDelivery;
+    }
     calculateAllCharge();
     if (applying && Get.isRegistered<ProductCartController>()) {
       final priced = DiscountRules.couponOff(
@@ -611,6 +617,27 @@ class ProductPaymentController extends GetxController implements GetxService {
   }
 
   Future<void> refreshPricingFromApi() async {
+    final cart = Get.find<ProductCartController>();
+    if (cart.hasCartQuote) {
+      taxAmount = cart.displayGst;
+      taxableValue = cart.displayTaxable;
+      taxInclusive = true;
+      _deliveryPrice = cart.displayDelivery;
+      var pay = cart.displayTotal;
+      if (!isWalletChecked) {
+        pay -= discount;
+      } else if (pay <= walletDiscount) {
+        walletDiscount = pay;
+        pay = 0;
+      } else {
+        pay -= walletDiscount;
+      }
+      if (pay < 0) pay = 0;
+      _grandTotal = double.parse(pay.toStringAsFixed(2));
+      orderFields = null;
+      update();
+      return;
+    }
     if (!Get.isRegistered<PricingParser>()) {
       _applyLocalPricingFallback();
       update();
@@ -900,13 +927,16 @@ class ProductPaymentController extends GetxController implements GetxService {
       "grand_total": orderGrandTotal,
       "discount": discount,
       "driver_id": 0,
-      "delivery_charge": deliveryPrice,
+      "delivery_charge": cart.displayDelivery,
       'wallet_used': isWalletChecked == true && walletDiscount > 0 ? 1 : 0,
       'wallet_price':
           isWalletChecked == true && walletDiscount > 0 ? walletDiscount : 0,
-      "coupon_id": selectedCoupon.code != null ? selectedCoupon.id : 0,
-      "coupon_code":
-          selectedCoupon.code != null ? jsonEncode(selectedCoupon) : 'NA',
+      "coupon_id": affiliateCode.isNotEmpty
+          ? 0
+          : (selectedCoupon.code != null ? selectedCoupon.id : 0),
+      "coupon_code": affiliateCode.isNotEmpty
+          ? affiliateCode
+          : (selectedCoupon.code != null ? jsonEncode(selectedCoupon) : 'NA'),
       "extra": 'NA',
       "pay_key": transactionId ?? 'COD',
       "status": 0,
@@ -1006,12 +1036,14 @@ class ProductPaymentController extends GetxController implements GetxService {
   }
 
   void backHome() {
+    _clearPendingOfferCoupon();
     Get.find<ProductCartController>().clearCart();
     Get.find<TabsController>().updateTabId(0);
     Get.offAllNamed(AppRouter.getTabsBarRoute());
   }
 
   void backOrders() {
+    _clearPendingOfferCoupon();
     Get.find<ProductCartController>().clearCart();
     Get.offAllNamed(AppRouter.getTabsBarRoute());
     Get.delete<ProductOrderController>(force: true);

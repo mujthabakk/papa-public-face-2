@@ -100,15 +100,21 @@ class MyApp extends StatelessWidget {
                 // Keep English layout positions (menu left, actions right).
                 // Only locale/text changes with preferred_language.
                 final page = child ?? const SizedBox.shrink();
-                return Directionality(
-                  textDirection: TextDirection.ltr,
-                  child: DefaultTextStyle(
-                    style: ThemeProvider.sans(size: 14),
-                    child: ValueListenableBuilder<String>(
-                      valueListenable: Desktop.route,
-                      builder: (_, route, __) => WebShell(
-                        route: route,
-                        child: page,
+                final media = MediaQuery.of(context);
+                return MediaQuery(
+                  data: media.copyWith(
+                    textScaler: AppTextScaler(media.textScaler.scale(1)),
+                  ),
+                  child: Directionality(
+                    textDirection: TextDirection.ltr,
+                    child: DefaultTextStyle(
+                      style: ThemeProvider.sans(size: 14),
+                      child: ValueListenableBuilder<String>(
+                        valueListenable: Desktop.route,
+                        builder: (_, route, __) => WebShell(
+                          route: route,
+                          child: page,
+                        ),
                       ),
                     ),
                   ),

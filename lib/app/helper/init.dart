@@ -1,5 +1,6 @@
 import 'package:salon_user/app/backend/api/api.dart';
 import 'package:salon_user/app/backend/parse/account_chat_parse.dart';
+import 'package:salon_user/app/backend/parse/affiliate_parse.dart';
 import 'package:salon_user/app/backend/parse/account_parse.dart';
 import 'package:salon_user/app/backend/parse/add_review_parse.dart';
 import 'package:salon_user/app/backend/parse/address_list_parse.dart';
@@ -385,6 +386,12 @@ class MainBinding extends Bindings {
     Get.lazyPut(
         () => FavoritesParser(
             sharedPreferencesManager: Get.find<SharedPreferencesManager>(), apiService: Get.find<ApiService>()),
+        fenix: true);
+
+    Get.lazyPut(
+        () => AffiliateParser(
+            sharedPreferencesManager: Get.find<SharedPreferencesManager>(),
+            apiService: Get.find<ApiService>()),
         fenix: true);
 
     Get.lazyPut(

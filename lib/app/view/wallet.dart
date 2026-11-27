@@ -100,7 +100,9 @@ class _WalletScreenState extends State<WalletScreen> {
                         final credit = tx.isCredit;
                         final title = tx.isCashback
                             ? 'Cashback'.tr
-                            : (tx.type ?? 'Transaction').toUpperCase();
+                            : tx.isAffiliate
+                                ? 'Affiliate'.tr
+                                : (tx.type ?? 'Transaction').toUpperCase();
                         return EliteCard(
                           child: Row(
                             children: [

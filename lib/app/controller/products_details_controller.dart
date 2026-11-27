@@ -719,33 +719,63 @@ class ProductsDetailsController extends GetxController implements GetxService {
     }
   }
 
-  void updateProductQuantity() {
-    _productsList.quantity = _productsList.quantity + 1;
-    Get.find<ProductCartController>().addQuantity(_productsList);
+  Future<void> updateProductQuantity() async {
+    final cart = Get.find<ProductCartController>();
+    final id = _productsList.id ?? 0;
+    if (!cart.checkProductInCart(id)) return;
+    final line = cart.savedInCart.firstWhere((e) => e.id == id);
+    if (!line.canIncrease) {
+      _productsList.maxQty = line.maxQty;
+      _productsList.stockMessage = line.stockMessage;
+      showToast(line.stockMessage.isEmpty
+          ? 'Stock not available'.tr
+          : line.stockMessage);
+      update();
+      return;
+    }
+    final ok = await cart.changeQuantity(line, line.quantity + 1);
+    if (!ok) {
+      showToast(cart.stockMessage.isEmpty
+          ? 'Stock not available'.tr
+          : cart.stockMessage);
+    }
+    _copyCartLine(cart, id);
     _syncCartBadges();
     update();
   }
 
-  void updateProductQuantityRemove() {
-    if (_productsList.quantity == 1) {
-      _productsList.quantity = 0;
-      Get.find<ProductCartController>().removeItem(_productsList);
-    } else {
-      _productsList.quantity = _productsList.quantity - 1;
-      Get.find<ProductCartController>().addQuantity(_productsList);
-    }
+  Future<void> updateProductQuantityRemove() async {
+    final cart = Get.find<ProductCartController>();
+    final id = _productsList.id ?? 0;
+    if (!cart.checkProductInCart(id)) return;
+    final line = cart.savedInCart.firstWhere((e) => e.id == id);
+    await cart.changeQuantity(line, line.quantity - 1);
+    _copyCartLine(cart, id);
     _syncCartBadges();
     update();
+  }
+
+  void _copyCartLine(ProductCartController cart, int id) {
+    _productsList.quantity = cart.getQuantity(id);
+    final matches = cart.savedInCart.where((e) => e.id == id);
+    if (matches.isEmpty) return;
+    final line = matches.first;
+    _productsList.maxQty = line.maxQty;
+    _productsList.stockMessage = line.stockMessage;
+    _productsList.stockBlocked = line.stockBlocked;
+    _productsList.unitAmount = line.unitAmount;
+    _productsList.quantityAmount = line.quantityAmount;
+    _productsList.deliveryCharge = line.deliveryCharge;
+    _productsList.totalAmount = line.totalAmount;
+    _productsList.amountsAreQuoted = line.amountsAreQuoted;
   }
 
   double getTotal() {
-    return (productsList.discount ?? 0) > 0
-        ? (productsList.sellPrice ?? 0) * productsList.quantity
-        : (productsList.originalPrice ?? 0) * productsList.quantity;
+    return productsList.lineAmount;
   }
 
   void addToCart() {
-    if (hasVariantOptions && selectedVariantIndex < 0) {
+    if (mustPickVariant) {
       showToast('Please select a variant'.tr);
       return;
     }
@@ -779,7 +809,7 @@ class ProductsDetailsController extends GetxController implements GetxService {
         _syncCartBadges();
         update();
       } else {
-        showToast('We already have product with other freelancer'.tr);
+        showToast('Your cart already has products from another store. Clear the cart to add this one.'.tr);
         update();
       }
     }

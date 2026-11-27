@@ -102,7 +102,7 @@ class IndividualListController extends GetxController implements GetxService {
         }
       } else {
         showToast(
-            'We already have service or package with other salon or with freelancer'
+            'Your cart already has services from another salon. Clear the cart to add this one.'
                 .tr);
       }
     } else {
@@ -120,7 +120,7 @@ class IndividualListController extends GetxController implements GetxService {
         }
       } else {
         showToast(
-            'We already have service or package with other salon or with freelancer'
+            'Your cart already has services from another salon. Clear the cart to add this one.'
                 .tr);
         update();
       }

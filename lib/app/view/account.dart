@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:salon_user/app/controller/account_controller.dart';
+import 'package:salon_user/app/controller/affiliate_controller.dart';
 import 'package:salon_user/app/controller/common_notification_controller.dart';
 import 'package:salon_user/app/controller/languages_controller.dart';
 import 'package:salon_user/app/controller/tabs_controller.dart';
@@ -169,6 +170,10 @@ class _AccountScreenState extends State<AccountScreen> {
                     }),
                     _row(Icons.card_giftcard_outlined, 'Refer & Earn'.tr,
                         value.onReferAndEarn),
+                    _row(Icons.groups_outlined, 'Affiliate Market'.tr, () {
+                      Get.delete<AffiliateController>(force: true);
+                      Get.toNamed(AppRouter.getAffiliateMarketRoutes());
+                    }),
                   ]),
                   _section('ACCOUNT MANAGEMENT'.tr, [
                     _row(Icons.person_outline, 'Personal Information'.tr,

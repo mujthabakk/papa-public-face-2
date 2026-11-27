@@ -9,6 +9,7 @@ import 'package:salon_user/app/controller/product_cart_controller.dart';
 import 'package:salon_user/app/controller/product_payment_controller.dart';
 import 'package:salon_user/app/helper/router.dart';
 import 'package:salon_user/app/util/constant.dart';
+import 'package:salon_user/app/util/toast.dart';
 
 class CartController extends GetxController implements GetxService {
   final CartParser parser;
@@ -26,9 +27,10 @@ class CartController extends GetxController implements GetxService {
     currencySide = parser.getCurrencySide();
     currencySymbol = parser.getCurrencySymbol();
     _savedInCart = Get.find<ProductCartController>().savedInCart;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (isClosed) return;
-      Get.find<ProductCartController>().calcuate();
+      await Get.find<ProductCartController>().refreshQuote();
+      if (isClosed) return;
       _savedInCart = Get.find<ProductCartController>().savedInCart;
       update();
     });
@@ -42,22 +44,31 @@ class CartController extends GetxController implements GetxService {
     update();
   }
 
-  void updateProductQuantity(int index) {
-    _savedInCart[index].quantity = _savedInCart[index].quantity + 1;
-    Get.find<ProductCartController>().addQuantity(_savedInCart[index]);
+  Future<void> updateProductQuantity(int index) async {
+    final item = _savedInCart[index];
+    if (!item.canIncrease) {
+      showToast(item.stockMessage.isEmpty
+          ? 'Stock not available'.tr
+          : item.stockMessage);
+      return;
+    }
+    final ok = await Get.find<ProductCartController>()
+        .changeQuantity(item, item.quantity + 1);
+    _savedInCart = Get.find<ProductCartController>().savedInCart;
+    if (!ok) {
+      final message = Get.find<ProductCartController>().stockMessage;
+      showToast(message.isEmpty ? 'Stock not available'.tr : message);
+    }
     Get.find<HomeController>().checkCartData();
     checkCartItems();
     update();
   }
 
-  void updateProductQuantityRemove(int index) {
-    if (_savedInCart[index].quantity == 1) {
-      _savedInCart[index].quantity = 0;
-      Get.find<ProductCartController>().removeItem(_savedInCart[index]);
-    } else {
-      _savedInCart[index].quantity = _savedInCart[index].quantity - 1;
-      Get.find<ProductCartController>().addQuantity(_savedInCart[index]);
-    }
+  Future<void> updateProductQuantityRemove(int index) async {
+    final item = _savedInCart[index];
+    await Get.find<ProductCartController>()
+        .changeQuantity(item, item.quantity - 1);
+    _savedInCart = Get.find<ProductCartController>().savedInCart;
     Get.find<HomeController>().checkCartData();
     checkCartItems();
     update();
@@ -72,6 +83,13 @@ class CartController extends GetxController implements GetxService {
   }
 
   void onCheckout() {
+    final cart = Get.find<ProductCartController>();
+    if (cart.checkoutBlocked || cart.savedInCart.any((p) => p.outOfStock)) {
+      showToast(cart.stockMessage.isEmpty
+          ? 'Stock not available'.tr
+          : cart.stockMessage);
+      return;
+    }
     if (parser.isLogin() == true) {
       Get.delete<ProductPaymentController>(force: true);
       Get.toNamed(AppRouter.getProductPayment());
@@ -82,8 +100,6 @@ class CartController extends GetxController implements GetxService {
   }
 
   double getFinalTotal(int index) {
-    return savedInCart[index].discount! > 0
-        ? savedInCart[index].sellPrice! * savedInCart[index].quantity
-        : savedInCart[index].originalPrice! * savedInCart[index].quantity;
+    return savedInCart[index].lineAmount;
   }
 }
