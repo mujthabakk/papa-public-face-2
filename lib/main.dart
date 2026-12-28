@@ -16,6 +16,8 @@ import 'package:salon_user/app/util/theme.dart';
 import 'package:salon_user/app/util/translator.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:salon_user/app/util/facebook_service.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:salon_user/app/util/push_service.dart';
 import 'firebase_options.dart';
 
 void main() async {
@@ -31,9 +33,15 @@ void main() async {
     await Firebase.initializeApp(
         options: DefaultFirebaseOptions.currentPlatform);
   }
+  if (!kIsWeb) {
+    FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
+  }
   await FacebookService.init();
   await MainBinding().dependencies();
   runApp(const MyApp());
+  // Push notifications: permission, FCM token, handlers (not awaited so
+  // the permission prompt never delays the first screen).
+  PushService.init();
 }
 
 /// iOS Simulator / macOS keyboard sends Escape KeyUp without KeyDown.

@@ -70,7 +70,9 @@ class FindLocationController extends GetxController implements GetxService {
       case 'om':
         return const LatLng(23.5880, 58.3829);
       default:
-        return null;
+        // App default market: India. Keeps the map from spinning forever
+        // when GPS fails and no country is chosen yet.
+        return const LatLng(20.5937, 78.9629);
     }
   }
 
@@ -124,7 +126,8 @@ class FindLocationController extends GetxController implements GetxService {
     _locationRequestId++;
     myLat.value = center.latitude;
     myLng.value = center.longitude;
-    mapZoom = 11;
+    // Whole-country view when no country is chosen (India default).
+    mapZoom = _countryIso == null ? 5 : 11;
     searchbarText.text = label ??
         (Get.isRegistered<LanguagesController>()
             ? Get.find<LanguagesController>().selectedCountryLabel
@@ -205,6 +208,7 @@ class FindLocationController extends GetxController implements GetxService {
       // GPS failed — still show selected country map (e.g. Qatar)
       if (!_hasManualSelection && !hasMapPosition) {
         await _applyCountryCenterFallback();
+        showToast('Unable to get your location. Please search it.'.tr);
       } else {
         showToast(e.toString());
       }
@@ -279,7 +283,21 @@ class FindLocationController extends GetxController implements GetxService {
           'Location permissions are permanently denied, we cannot request permissions.'
               .tr);
     }
-    return await Geolocator.getCurrentPosition();
+    try {
+      // Without a limit this waits forever when there is no GPS fix
+      // (Simulator without a location, indoors), and the page only spins.
+      return await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(
+          accuracy: LocationAccuracy.high,
+          timeLimit: Duration(seconds: 10),
+        ),
+      );
+    } catch (e) {
+      debugPrint('GPS fix failed, trying last known position: $e');
+      final last = kIsWeb ? null : await Geolocator.getLastKnownPosition();
+      if (last != null) return last;
+      return Future.error('Unable to get your location. Please search it.'.tr);
+    }
   }
 
   Future<void> _persistLocationPrefs(

@@ -79,6 +79,6 @@ class RegisterParser {
   }
 
   String getFcmToken() {
-    return sharedPreferencesManager.getString('fcm_token') ?? 'NA';
+    return sharedPreferencesManager.getString('fcm_token') ?? '';
   }
 }

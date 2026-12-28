@@ -1,6 +1,3 @@
-import 'dart:async';
-
-import 'package:flutter/foundation.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:salon_user/app/backend/api/api.dart';
 import 'package:salon_user/app/helper/locale_helper.dart';
@@ -113,26 +110,12 @@ class LoginParser {
   Future<Response> updateProfile(var body, var token) async {
     var response =
         await apiService.postPrivate(AppConstants.updateFCM, body, token);
-    unawaited(_registerDevice(token.toString()));
     return response;
   }
 
-  /// Tells the server which phone this account is on now.
-  Future<void> _registerDevice(String login) async {
-    final token = getFcmToken();
-    if (token.isEmpty || token == 'NA') return;
-    await apiService.postPrivate(
-        AppConstants.registerDevice,
-        {
-          'fcm_token': token,
-          'device_id': sharedPreferencesManager.deviceId(),
-          'platform': kIsWeb ? 'web' : defaultTargetPlatform.name.toLowerCase()
-        },
-        login);
-  }
-
   String getFcmToken() {
-    return sharedPreferencesManager.getString('fcm_token') ?? 'NA';
+    // Empty when Firebase has not given a token yet. Never send "NA".
+    return sharedPreferencesManager.getString('fcm_token') ?? '';
   }
 
   Future<Response> loginWithPhonePasswordPost(dynamic param) async {

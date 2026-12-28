@@ -1,6 +1,7 @@
 import 'package:carousel_slider/carousel_slider.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:salon_user/app/util/push_service.dart';
 import 'package:salon_user/app/controller/wallet_controller.dart';
 import 'package:salon_user/app/controller/home_controller.dart';
 import 'package:salon_user/app/helper/shared_pref.dart';
@@ -71,7 +72,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             if (value.apiCalled && !_spinShown) {
               _spinShown = true;
               WidgetsBinding.instance.addPostFrameCallback((_) {
-                if (mounted) checkAndShowSpinWinDialog();
+                if (mounted) {
+                  PushService.handlePendingOpen();
+                  checkAndShowSpinWinDialog();
+                }
               });
             }
             return Scaffold(

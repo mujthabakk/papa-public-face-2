@@ -1,7 +1,7 @@
 import 'dart:async';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:salon_user/app/util/push_service.dart';
 import 'package:salon_user/app/backend/api/handler.dart';
 import 'package:salon_user/app/backend/api/api_response.dart';
 import 'package:salon_user/app/backend/models/language_model.dart';
@@ -9,8 +9,6 @@ import 'package:salon_user/app/backend/models/settings_model.dart';
 import 'package:salon_user/app/backend/models/support_model.dart';
 import 'package:salon_user/app/backend/parse/pricing_parse.dart';
 import 'package:salon_user/app/backend/parse/splash_parse.dart';
-import 'package:firebase_core/firebase_core.dart';
-import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:salon_user/app/controller/languages_controller.dart';
 import 'package:salon_user/app/helper/locale_helper.dart';
 import 'package:salon_user/app/helper/router.dart';
@@ -30,35 +28,8 @@ class SplashController extends GetxController implements GetxService {
   @override
   void onInit() {
     super.onInit();
-    unawaited(_saveFcmToken());
-  }
-
-  Future<void> _saveFcmToken() async {
-    try {
-      if (Firebase.apps.isEmpty) return;
-      final messaging = FirebaseMessaging.instance;
-      messaging.onTokenRefresh.listen(
-        (token) => unawaited(parser.saveDeviceToken(token)),
-        onError: (Object e) => debugPrint('FCM token refresh failed: $e'),
-      );
-      // On the web the browser only allows this question after a tap.
-      if (!kIsWeb) {
-        // iOS and Android 13+ show nothing until the user allows it.
-        await messaging.requestPermission();
-      }
-      if (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS) {
-        // iOS: getToken() fails until Apple has given the phone its own token.
-        for (var i = 0; i < 10; i++) {
-          if (await messaging.getAPNSToken() != null) break;
-          await Future.delayed(const Duration(seconds: 1));
-        }
-      }
-      final token = await messaging.getToken();
-      if (token == null || token.isEmpty) return;
-      await parser.saveDeviceToken(token);
-    } catch (e) {
-      debugPrint('FCM token skipped: $e');
-    }
+    // Permission, token and push/registerDevice all live in PushService.
+    unawaited(PushService.init());
   }
 
   Future<bool> initSharedData() {
@@ -107,7 +78,8 @@ class SplashController extends GetxController implements GetxService {
       }
 
       if (settingsJson == null) {
-        debugPrint('Splash: settings missing from both language + default APIs');
+        debugPrint(
+            'Splash: settings missing from both language + default APIs');
         if ((defaultResponse?.statusCode ?? 0) != 200 &&
             langResponse.statusCode != 200) {
           ApiChecker.checkApi(

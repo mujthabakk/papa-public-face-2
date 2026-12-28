@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_otp_text_field/flutter_otp_text_field.dart';
 import 'package:get/get.dart';
+import 'package:salon_user/app/util/push_service.dart';
 import 'package:salon_user/app/backend/api/handler.dart';
 import 'package:salon_user/app/backend/parse/login_parse.dart';
 import 'package:salon_user/app/controller/account_controller.dart';
@@ -115,7 +116,8 @@ class LoginController extends GetxController implements GetxService {
             .savePlanFromUser(Map<String, dynamic>.from(myMap['user'] as Map));
         var updateParam = {
           "id": myMap['user']['id'].toString(),
-          'fcm_token': parser.getFcmToken(),
+          if (parser.getFcmToken().isNotEmpty)
+            'fcm_token': parser.getFcmToken(),
         };
         final profileRes =
             await parser.updateProfile(updateParam, myMap['token']);
@@ -178,6 +180,8 @@ class LoginController extends GetxController implements GetxService {
   }
 
   void onNavigate() {
+    // Make sure the server has this device's push token for the new user.
+    PushService.syncToken();
     Get.delete<TabsController>(force: true);
     Get.delete<HomeController>(force: true);
     Get.delete<NearController>(force: true);
@@ -253,7 +257,8 @@ class LoginController extends GetxController implements GetxService {
             .savePlanFromUser(Map<String, dynamic>.from(myMap['user'] as Map));
         var updateParam = {
           "id": myMap['user']['id'].toString(),
-          'fcm_token': parser.getFcmToken(),
+          if (parser.getFcmToken().isNotEmpty)
+            'fcm_token': parser.getFcmToken(),
         };
         final profileRes =
             await parser.updateProfile(updateParam, myMap['token']);
@@ -608,7 +613,8 @@ class LoginController extends GetxController implements GetxService {
             .savePlanFromUser(Map<String, dynamic>.from(myMap['user'] as Map));
         var updateParam = {
           "id": myMap['user']['id'].toString(),
-          'fcm_token': parser.getFcmToken(),
+          if (parser.getFcmToken().isNotEmpty)
+            'fcm_token': parser.getFcmToken(),
         };
         final profileRes =
             await parser.updateProfile(updateParam, myMap['token']);

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:salon_user/app/util/push_service.dart';
 import 'package:salon_user/app/backend/api/handler.dart';
 import 'package:salon_user/app/backend/parse/register_parse.dart';
 import 'package:salon_user/app/controller/account_controller.dart';
@@ -422,7 +423,7 @@ class RegisterController extends GetxController implements GetxService {
       "mobile": mobileTextEditor.text,
       "country_code": countryCode,
       "referal": referralCodeTextEditor.text,
-      'fcm_token': parser.getFcmToken(),
+      if (parser.getFcmToken().isNotEmpty) 'fcm_token': parser.getFcmToken(),
     };
     Get.dialog(
         SimpleDialog(
@@ -473,7 +474,8 @@ class RegisterController extends GetxController implements GetxService {
         Get.delete<CategoriesController>(force: true);
         Get.delete<BookingController>(force: true);
         Get.delete<AccountController>(force: true);
-        if (!PostLoginNav.resumeIfLocationKnown()) {
+        PushService.syncToken();
+      if (!PostLoginNav.resumeIfLocationKnown()) {
           Get.offNamed(AppRouter.getChooseLocationRoutes());
         }
       }
@@ -573,7 +575,8 @@ class RegisterController extends GetxController implements GetxService {
         Get.delete<CategoriesController>(force: true);
         Get.delete<BookingController>(force: true);
         Get.delete<AccountController>(force: true);
-        if (!PostLoginNav.resumeIfLocationKnown()) {
+        PushService.syncToken();
+      if (!PostLoginNav.resumeIfLocationKnown()) {
           Get.offNamed(AppRouter.getChooseLocationRoutes());
         }
       }
@@ -633,7 +636,8 @@ class RegisterController extends GetxController implements GetxService {
                           Get.delete<CategoriesController>(force: true);
                           Get.delete<BookingController>(force: true);
                           Get.delete<AccountController>(force: true);
-                          if (!PostLoginNav.resumeIfLocationKnown()) {
+                          PushService.syncToken();
+      if (!PostLoginNav.resumeIfLocationKnown()) {
                             Get.offNamed(AppRouter.getChooseLocationRoutes());
                           }
                         },
@@ -667,7 +671,8 @@ class RegisterController extends GetxController implements GetxService {
                           Get.delete<CategoriesController>(force: true);
                           Get.delete<BookingController>(force: true);
                           Get.delete<AccountController>(force: true);
-                          if (!PostLoginNav.resumeIfLocationKnown()) {
+                          PushService.syncToken();
+      if (!PostLoginNav.resumeIfLocationKnown()) {
                             Get.offNamed(AppRouter.getChooseLocationRoutes());
                           }
                         },
