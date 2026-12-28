@@ -58,7 +58,7 @@ class AppConstants {
   static const String verifyPhone = 'api/v1/otp/verifyPhone';
   static const String loginWithMobileToken = 'api/v1/auth/loginWithMobileOtp';
   static const String updateFCM = 'api/v1/profile/update';
-  static const String updateFcmToken = 'api/v1/auth/updateFcmToken';
+  static const String registerDevice = 'api/v1/push/registerDevice';
 
   /// Returns a short-lived receipt link, so the login token is never in a URL.
   static const String invoiceGetLink = 'api/v1/invoices/getLink';

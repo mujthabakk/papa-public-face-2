@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:shared_preferences/shared_preferences.dart';
 
 class SharedPreferencesManager {
@@ -7,6 +9,18 @@ class SharedPreferencesManager {
   static const String keyUserData = 'user_data';
   static const String keyRole = 'user_role';
   static const String keyFcmToken = 'fcm_token';
+
+  /// Random id of this install. The server keeps one push token per id.
+  String deviceId() {
+    final saved = getString('device_id') ?? '';
+    if (saved.isNotEmpty) return saved;
+    final random = Random.secure();
+    final id = List.generate(
+            16, (_) => random.nextInt(256).toRadixString(16).padLeft(2, '0'))
+        .join();
+    putString('device_id', id);
+    return id;
+  }
 
   SharedPreferencesManager({required this.sharedPreferences});
 

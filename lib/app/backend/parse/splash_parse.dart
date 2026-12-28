@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:salon_user/app/backend/api/api.dart';
 import 'package:salon_user/app/helper/shared_pref.dart';
 import 'package:get/get.dart';
@@ -86,13 +87,19 @@ class SplashParser {
   }
 
   /// Keeps the push token on the phone and, when someone is logged in,
-  /// sends it to the server. Without this only a new login saved it.
+  /// sends it to the server together with the id of this install.
   Future<void> saveDeviceToken(String token) async {
     sharedPreferencesManager.putString('fcm_token', token);
     final uid = sharedPreferencesManager.getString('uid') ?? '';
     final login = sharedPreferencesManager.getString('token') ?? '';
     if (uid.isEmpty || login.isEmpty) return;
-    await apiService.postPrivate(AppConstants.updateFcmToken,
-        {'uid': uid, 'fcm_token': token}, login);
+    await apiService.postPrivate(
+        AppConstants.registerDevice,
+        {
+          'fcm_token': token,
+          'device_id': sharedPreferencesManager.deviceId(),
+          'platform': kIsWeb ? 'web' : defaultTargetPlatform.name.toLowerCase()
+        },
+        login);
   }
 }
