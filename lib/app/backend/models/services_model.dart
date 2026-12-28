@@ -147,7 +147,8 @@ class ServicesModel {
     descriptions = json['descriptions']?.toString();
     images = json['images']?.toString();
     extraField = json['extra_field']?.toString();
-    gender = int.tryParse(json['gender']?.toString() ?? '') ?? 0;
+    // Null when not sent, so a missing value isn't read as 0 (Kids).
+    gender = int.tryParse(json['gender']?.toString() ?? '');
     status = int.tryParse(json['status']?.toString() ?? '') ?? 1;
     name = json['name']?.toString();
     isChecked = json['isChecked'] == true;
@@ -183,7 +184,8 @@ class ServicesModel {
       if (raw is List && raw.isNotEmpty) {
         cover = raw.first.toString();
       } else if (raw is String && raw.isNotEmpty) {
-        final cleaned = raw.replaceAll('[', '').replaceAll(']', '').replaceAll('"', '');
+        final cleaned =
+            raw.replaceAll('[', '').replaceAll(']', '').replaceAll('"', '');
         cover = cleaned.split(',').first.trim();
       }
     }
@@ -219,8 +221,7 @@ class ServicesModel {
 
   double get amountWithoutTax {
     if ((taxableValue ?? 0) > 0) return taxableValue!;
-    final inclusive =
-        (discount ?? 0) > 0 ? (off ?? price ?? 0) : (price ?? 0);
+    final inclusive = (discount ?? 0) > 0 ? (off ?? price ?? 0) : (price ?? 0);
     final tax = resolvedTaxAmount;
     if (tax > 0 && inclusive > tax) {
       return double.parse((inclusive - tax).toStringAsFixed(2));

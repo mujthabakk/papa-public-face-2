@@ -27,15 +27,110 @@ Future<void> openSpinWinOrLogin() async {
   showSpinWinDialog();
 }
 
+/// Called when home loads and every time the app comes back to the
+/// foreground. Always reloads getStatus (so last month's credit never stays
+/// on screen), then shows at most one popup:
+/// 1. the Spin & Win wheel, once per day; or
+/// 2. the server's monthly credit popup (show_popup), once per day.
 Future<void> checkAndShowSpinWinDialog() async {
   if (!Get.isRegistered<SpinnerParser>()) return;
   final parser = Get.find<SpinnerParser>();
   if (!parser.isLoggedIn()) return;
-  if (!parser.shouldAutoShowSpinPopup()) return;
   final status = await parser.fetchStatus();
-  if (status?.hasAccess != true) return;
-  parser.markSpinPopupShownToday();
-  showSpinWinDialog(initialStatus: status);
+  if (status == null) return;
+  if (Get.isDialogOpen == true || Get.isBottomSheetOpen == true) return;
+  if (status.hasAccess && parser.shouldAutoShowSpinPopup()) {
+    parser.markSpinPopupShownToday();
+    showSpinWinDialog(initialStatus: status);
+    return;
+  }
+  final credit = status.credit;
+  if (credit != null &&
+      credit.showPopup &&
+      (credit.popupMessage ?? '').isNotEmpty &&
+      parser.shouldShowCreditPopup()) {
+    parser.markCreditPopupShownToday();
+    showSpinCreditPopup(credit);
+  }
+}
+
+/// Server-driven "use it this month" popup. Text comes from the API as is.
+void showSpinCreditPopup(SpinCredit credit) {
+  Get.dialog(
+    Center(
+      child: Material(
+        color: Colors.transparent,
+        child: Container(
+          width: 320,
+          margin: const EdgeInsets.symmetric(horizontal: 24),
+          padding: const EdgeInsets.fromLTRB(20, 22, 20, 18),
+          decoration: BoxDecoration(
+            color: ThemeProvider.surface,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: ThemeProvider.gold.withValues(alpha: 0.4)),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.hourglass_bottom,
+                  color: ThemeProvider.gold, size: 36),
+              const SizedBox(height: 10),
+              Text(
+                credit.popupTitle ?? 'Use it this month'.tr,
+                textAlign: TextAlign.center,
+                style: ThemeProvider.serif(
+                  size: 22,
+                  weight: FontWeight.w700,
+                  color: ThemeProvider.gold,
+                ),
+              ),
+              if (credit.usableAmount > 0) ...[
+                const SizedBox(height: 8),
+                Text(
+                  AppCurrency.format(credit.usableAmount),
+                  style: ThemeProvider.serif(
+                    size: 30,
+                    weight: FontWeight.w700,
+                    color: Colors.white,
+                  ),
+                ),
+              ],
+              const SizedBox(height: 10),
+              Text(
+                credit.popupMessage ?? '',
+                textAlign: TextAlign.center,
+                style: ThemeProvider.sans(size: 13, color: Colors.white70)
+                    .copyWith(height: 1.45),
+              ),
+              const SizedBox(height: 18),
+              SizedBox(
+                width: double.infinity,
+                height: 46,
+                child: ElevatedButton(
+                  onPressed: () => Get.back(),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: ThemeProvider.gold,
+                    foregroundColor: Colors.black,
+                  ),
+                  child: Text(
+                    'OK'.tr,
+                    style: ThemeProvider.sans(
+                      size: 14,
+                      weight: FontWeight.w800,
+                      color: Colors.black,
+                      letterSpacing: 1.2,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+    barrierDismissible: true,
+    barrierColor: Colors.black54,
+  );
 }
 
 class SpinWinDialog extends StatefulWidget {
@@ -59,6 +154,32 @@ class _SpinWinDialogState extends State<SpinWinDialog>
   bool _spinning = false;
   bool _redeeming = false;
   String? _statusMessage;
+
+  // Kept from the first status load; later local status rebuilds don't carry it.
+  int? _remainingDays;
+
+  /// Monthly credit info (show_popup, usable_amount, expires_at...).
+  SpinCredit? _credit;
+
+  /// Credit month is over: expires_at is in the past. days_remaining 0 is
+  /// the LAST day and still usable. Normally the server resets the credit on
+  /// the 1st, so this only shows when the app has an old status.
+  bool get _expired => _remainingDays != null && _remainingDays! < 0;
+
+  /// Last 3 days of the month (2, 1, 0 = today): warn the customer.
+  bool get _expiringSoon =>
+      _remainingDays != null && _remainingDays! >= 0 && _remainingDays! <= 2;
+
+  /// The Spin & Win money this popup is about: server usable_amount, else
+  /// pending reward, else the wallet balance the spinner API reports.
+  double get _rewardAmount {
+    final usable = _credit?.usableAmount ?? 0;
+    if (usable > 0) return usable;
+    final st = _status;
+    if (st == null) return 0;
+    return st.pendingAmount > 0 ? st.pendingAmount : st.walletBalance;
+  }
+  String? _expiryMessage;
 
   List<String> get _wheelLabels => _status?.wheelLabels ?? [];
 
@@ -91,7 +212,12 @@ class _SpinWinDialogState extends State<SpinWinDialog>
 
   void _applyStatus(SpinnerStatus status) {
     _status = status;
-    _statusMessage = status.canSpin
+    _remainingDays = status.remainingDays;
+    _expiryMessage = status.expiryMessage;
+    _credit = status.credit;
+    _statusMessage = _expired
+        ? null
+        : status.canSpin
         ? null
         : (status.reason ??
             (status.pendingAmount > 0
@@ -121,6 +247,16 @@ class _SpinWinDialogState extends State<SpinWinDialog>
     }
   }
 
+  /// Reload getStatus without the loading spinner (after spin / redeem), so
+  /// usable amount, expiry and popup text match the server.
+  Future<void> _refreshStatusQuietly() async {
+    try {
+      final status = await _parser.fetchStatus();
+      if (!mounted || status == null) return;
+      setState(() => _applyStatus(status));
+    } catch (_) {}
+  }
+
   Future<void> _animateToSegment(int segmentIndex, int segmentCount) async {
     if (segmentCount <= 0) return;
     final slice = 1 / segmentCount;
@@ -133,7 +269,11 @@ class _SpinWinDialogState extends State<SpinWinDialog>
   }
 
   Future<void> _spin() async {
-    if (_spinning || _loading || _status == null || _status!.canSpin != true) {
+    if (_expired ||
+        _spinning ||
+        _loading ||
+        _status == null ||
+        _status!.canSpin != true) {
       return;
     }
     setState(() {
@@ -151,7 +291,8 @@ class _SpinWinDialogState extends State<SpinWinDialog>
             _status = SpinnerStatus(
               hasAccess: _status!.hasAccess,
               canSpin: false,
-              reason: result.message.isNotEmpty ? result.message : _status!.reason,
+              reason:
+                  result.message.isNotEmpty ? result.message : _status!.reason,
               spinsToday: _status!.spinsToday,
               spinsPerDay: _status!.spinsPerDay,
               pendingAmount: _status!.pendingAmount,
@@ -170,8 +311,9 @@ class _SpinWinDialogState extends State<SpinWinDialog>
       }
 
       final spinData = result.data!;
-      final labels =
-          spinData.wheelAmounts.map((a) => AppCurrency.format(a, digits: 0)).toList();
+      final labels = spinData.wheelAmounts
+          .map((a) => AppCurrency.format(a, digits: 0))
+          .toList();
       final segmentCount = labels.length;
       final segmentIndex = spinData.segmentIndex.clamp(0, segmentCount - 1);
 
@@ -194,10 +336,10 @@ class _SpinWinDialogState extends State<SpinWinDialog>
           maxAmount: _status?.maxAmount ?? 9,
           walletBalance: _status?.walletBalance ?? 0,
         );
-        _statusMessage = spinData.canSpin
-            ? null
-            : (spinData.reason ?? result.message);
+        _statusMessage =
+            spinData.canSpin ? null : (spinData.reason ?? result.message);
       });
+      _refreshStatusQuietly();
       await _showRewardPopup(
         type: _SpinnerRewardType.won,
         amount: spinData.amount,
@@ -211,7 +353,9 @@ class _SpinWinDialogState extends State<SpinWinDialog>
   }
 
   Future<void> _redeem() async {
-    if (_redeeming || _loading || (_status?.pendingAmount ?? 0) <= 0) return;
+    if (_expired || _redeeming || _loading || (_status?.pendingAmount ?? 0) <= 0) {
+      return;
+    }
     setState(() => _redeeming = true);
     try {
       final result = await _parser.redeem();
@@ -240,6 +384,7 @@ class _SpinWinDialogState extends State<SpinWinDialog>
           walletBalance: redeemData.walletBalance,
         );
       });
+      _refreshStatusQuietly();
       await _showRewardPopup(
         type: _SpinnerRewardType.redeemed,
         amount: redeemData.redeemedAmount,
@@ -283,7 +428,7 @@ class _SpinWinDialogState extends State<SpinWinDialog>
   Widget build(BuildContext context) {
     final status = _status;
     final hasAccess = status?.hasAccess ?? false;
-    final canSpin = status?.canSpin == true && !_spinning;
+    final canSpin = status?.canSpin == true && !_spinning && !_expired;
     final pendingAmount = status?.pendingAmount ?? 0;
     final showWheel = hasAccess && !_loading;
 
@@ -306,10 +451,12 @@ class _SpinWinDialogState extends State<SpinWinDialog>
                 alignment: Alignment.topRight,
                 child: GestureDetector(
                   onTap: () => Get.back(),
-                  child: const Icon(Icons.close, color: Colors.white70, size: 20),
+                  child:
+                      const Icon(Icons.close, color: Colors.white70, size: 20),
                 ),
               ),
-              Text('SPIN & WIN'.tr,
+              Text(
+                'SPIN & WIN'.tr,
                 style: ThemeProvider.serif(
                   size: 26,
                   weight: FontWeight.w700,
@@ -317,7 +464,8 @@ class _SpinWinDialogState extends State<SpinWinDialog>
                 ),
               ),
               const SizedBox(height: 4),
-              Text('Spin daily for cash rewards.'.tr,
+              Text(
+                'Spin daily for cash rewards.'.tr,
                 textAlign: TextAlign.center,
                 style: ThemeProvider.sans(
                   size: 12,
@@ -326,13 +474,24 @@ class _SpinWinDialogState extends State<SpinWinDialog>
               ),
               if (status != null && status.walletBalance > 0) ...[
                 const SizedBox(height: 6),
-                Text(
-                  'Wallet: ${AppCurrency.format(status.walletBalance)}',
-                  style: ThemeProvider.sans(
-                    size: 12,
-                    weight: FontWeight.w600,
-                    color: Colors.white70,
-                  ),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (_expired) ...[
+                      const Icon(Icons.lock, size: 13, color: Colors.redAccent),
+                      const SizedBox(width: 4),
+                    ],
+                    Text(
+                      _expired
+                          ? '${'Wallet'.tr}: ${AppCurrency.format(status.walletBalance)} · ${'Locked'.tr}'
+                          : 'Wallet: ${AppCurrency.format(status.walletBalance)}',
+                      style: ThemeProvider.sans(
+                        size: 12,
+                        weight: FontWeight.w600,
+                        color: _expired ? Colors.redAccent : Colors.white70,
+                      ),
+                    ),
+                  ],
                 ),
               ],
               const SizedBox(height: 16),
@@ -355,10 +514,13 @@ class _SpinWinDialogState extends State<SpinWinDialog>
                     ),
                   ),
                 )
+              else if (_expired)
+                _lockedCard()
               else if (!showWheel)
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 40),
-                  child: Text('Spinner is unavailable.'.tr,
+                  child: Text(
+                    'Spinner is unavailable.'.tr,
                     style: ThemeProvider.sans(
                       size: 13,
                       color: ThemeProvider.greyColor,
@@ -415,6 +577,19 @@ class _SpinWinDialogState extends State<SpinWinDialog>
                   ),
                 ),
               ],
+              // Server popup text (show_popup) or own warning in the
+              // month's last 3 days.
+              if (hasAccess &&
+                  !_loading &&
+                  !_expired &&
+                  (_expiringSoon || _credit?.showPopup == true)) ...[
+                const SizedBox(height: 12),
+                _expiringSoonBanner(),
+              ],
+              if (hasAccess && !_loading) ...[
+                const SizedBox(height: 12),
+                _validityNote(),
+              ],
               const SizedBox(height: 16),
               if (hasAccess && !_loading) ...[
                 SizedBox(
@@ -431,7 +606,9 @@ class _SpinWinDialogState extends State<SpinWinDialog>
                       shadowColor: ThemeProvider.appColorShadow,
                     ),
                     child: Text(
-                      _spinning ? 'SPINNING...' : 'SPIN NOW',
+                      _expired
+                          ? 'EXPIRED'
+                          : (_spinning ? 'SPINNING...' : 'SPIN NOW'),
                       style: ThemeProvider.sans(
                         size: 14,
                         weight: FontWeight.w800,
@@ -441,7 +618,7 @@ class _SpinWinDialogState extends State<SpinWinDialog>
                     ),
                   ),
                 ),
-                if (pendingAmount > 0) ...[
+                if (pendingAmount > 0 && !_expired) ...[
                   const SizedBox(height: 10),
                   SizedBox(
                     width: double.infinity,
@@ -469,6 +646,190 @@ class _SpinWinDialogState extends State<SpinWinDialog>
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+extension on _SpinWinDialogState {
+  static const _months = [
+    'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+    'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+  ];
+
+  String? _expiryDateText() {
+    final d = _status?.expiresAt;
+    if (d == null) return null;
+    return '${d.day} ${_months[d.month - 1]} ${d.year}';
+  }
+
+  /// Shown instead of the wheel once the validity period is over.
+  Widget _lockedCard() {
+    final amount = _rewardAmount;
+    final date = _expiryDateText();
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+      decoration: BoxDecoration(
+        color: Colors.redAccent.withValues(alpha: 0.06),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: Colors.redAccent.withValues(alpha: 0.35)),
+      ),
+      child: Column(
+        children: [
+          Container(
+            width: 72,
+            height: 72,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: Colors.redAccent.withValues(alpha: 0.12),
+            ),
+            child: const Icon(Icons.lock_outline,
+                color: Colors.redAccent, size: 38),
+          ),
+          const SizedBox(height: 14),
+          if (amount > 0) ...[
+            Text(
+              AppCurrency.format(amount),
+              style: ThemeProvider.serif(
+                size: 30,
+                weight: FontWeight.w700,
+                color: Colors.white38,
+              ).copyWith(decoration: TextDecoration.lineThrough),
+            ),
+            const SizedBox(height: 4),
+          ],
+          Text(
+            'LOCKED'.tr,
+            style: ThemeProvider.sans(
+              size: 13,
+              weight: FontWeight.w800,
+              color: Colors.redAccent,
+              letterSpacing: 2,
+            ),
+          ),
+          const SizedBox(height: 10),
+          Text(
+            date != null
+                ? '${'Your Spin & Win reward expired on'.tr} $date '
+                    '${'and can no longer be used.'.tr}'
+                : 'Your Spin & Win reward has expired and can no longer be used.'
+                    .tr,
+            textAlign: TextAlign.center,
+            style: ThemeProvider.sans(size: 12, color: Colors.white70)
+                .copyWith(height: 1.4),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Warning when only 1-2 days are left.
+  Widget _expiringSoonBanner() {
+    final days = _remainingDays ?? 0;
+    final amount = _rewardAmount;
+    final when = days <= 0
+        ? 'today'.tr
+        : days == 1
+            ? 'tomorrow'.tr
+            : '${'in'.tr} $days ${'days'.tr}';
+    final serverTitle =
+        _credit?.showPopup == true ? _credit?.popupTitle : null;
+    final serverMessage =
+        _credit?.showPopup == true ? _credit?.popupMessage : null;
+    final what = amount > 0
+        ? '${'Your'.tr} ${AppCurrency.format(amount)} ${'Spin & Win reward'.tr}'
+        : 'Your Spin & Win reward'.tr;
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: Colors.orange.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: Colors.orange.withValues(alpha: 0.6)),
+      ),
+      child: Row(
+        children: [
+          const Icon(Icons.hourglass_bottom, color: Colors.orange, size: 22),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  serverTitle ?? 'Use it soon!'.tr,
+                  style: ThemeProvider.sans(
+                    size: 13,
+                    weight: FontWeight.w800,
+                    color: Colors.orange,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  serverMessage ??
+                      '$what ${'expires'.tr} $when. '
+                          '${'Use it on your next booking before it gets locked.'.tr}',
+                  style: ThemeProvider.sans(size: 11, color: Colors.white70)
+                      .copyWith(height: 1.35),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _validityNote() {
+    final remaining = _remainingDays;
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: ThemeProvider.gold.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: ThemeProvider.gold.withValues(alpha: 0.25)),
+      ),
+      child: Column(
+        children: [
+          Text(
+            '${'Spin & Win credit can be used only in the month it was won.'.tr} '
+            '${'On the 1st it resets to'.tr} ${AppCurrency.format(0)}.',
+            textAlign: TextAlign.center,
+            style: ThemeProvider.sans(size: 11, color: Colors.white70)
+                .copyWith(height: 1.4),
+          ),
+          if ((_credit?.usableAmount ?? 0) > 0) ...[
+            const SizedBox(height: 6),
+            Text(
+              '${'Spin & Win money left this month'.tr}: '
+              '${AppCurrency.format(_credit!.usableAmount)}',
+              textAlign: TextAlign.center,
+              style: ThemeProvider.sans(
+                size: 12,
+                weight: FontWeight.w700,
+                color: Colors.white,
+              ),
+            ),
+          ],
+          if (remaining != null) ...[
+            const SizedBox(height: 4),
+            Text(
+              remaining < 0
+                  ? 'Expired'.tr
+                  : (_expiryMessage ??
+                      (remaining == 0
+                          ? 'Last day to use it: today'.tr
+                          : '$remaining ${(remaining == 1 ? 'day remaining' : 'days remaining').tr}')),
+              textAlign: TextAlign.center,
+              style: ThemeProvider.sans(
+                size: 12,
+                weight: FontWeight.w700,
+                color: remaining >= 0 ? ThemeProvider.gold : Colors.redAccent,
+              ),
+            ),
+          ],
+        ],
       ),
     );
   }
@@ -622,7 +983,9 @@ class _SpinnerRewardPopupState extends State<_SpinnerRewardPopup>
                       ),
                     ),
                     child: Icon(
-                      _isWin ? Icons.emoji_events_rounded : Icons.account_balance_wallet_rounded,
+                      _isWin
+                          ? Icons.emoji_events_rounded
+                          : Icons.account_balance_wallet_rounded,
                       color: ThemeProvider.gold,
                       size: 38,
                     ),

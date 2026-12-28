@@ -1,3 +1,4 @@
+import 'package:salon_user/app/controller/service_cart_controller.dart';
 import 'package:salon_user/app/backend/api/api.dart';
 import 'package:salon_user/app/helper/country_payment.dart';
 import 'package:salon_user/app/helper/shared_pref.dart';
@@ -32,6 +33,11 @@ class IndividualPaymentParser {
   }
 
   Future<Response> createAppoinments(var body) async {
+    // Who the booking is for (0 Kids, 1 Gents, 2 Women, 3 Family).
+    if (body is Map && Get.isRegistered<ServiceCartController>()) {
+      final bookingFor = Get.find<ServiceCartController>().bookingFor;
+      if (bookingFor != null) body['booking_for'] = bookingFor;
+    }
     return await apiService.postPrivate(AppConstants.createAppointments, body,
         sharedPreferencesManager.getString('token') ?? '');
   }
@@ -109,5 +115,3 @@ class IndividualPaymentParser {
         sharedPreferencesManager.getString('token') ?? '');
   }
 }
-
-

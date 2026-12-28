@@ -42,7 +42,7 @@ android {
 
     signingConfigs {
         create("release") {
-            storeFile = file("papabear.keystore")
+            storeFile = rootProject.file("papabear.keystore")
             storePassword = "papabear"
             keyAlias = "1"
             keyPassword = "papabear"
@@ -63,8 +63,8 @@ android {
         
  isMinifyEnabled = false
             isShrinkResources = false
-            // Use the release keystore when present; otherwise fall back to the debug key.
-            signingConfig = if (file("papabear.keystore").exists())
+            // Use the release ore when present; otherwise fall back to the debug key.
+            signingConfig = if (rootProject.file("papabear.keystore").exists())
                 signingConfigs.getByName("release")
             else
                 signingConfigs.getByName("debug")

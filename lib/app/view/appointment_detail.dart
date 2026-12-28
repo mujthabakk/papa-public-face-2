@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:salon_user/app/view/widgets/booking_for_dialog.dart';
 import 'package:salon_user/app/controller/appointment_detail_controller.dart';
 import 'package:salon_user/app/env.dart';
 import 'package:salon_user/app/helper/desktop.dart';
@@ -170,6 +171,9 @@ class _AppointmentDetailScreenState extends State<AppointmentDetailScreen> {
           const SizedBox(height: 14),
           _kv('Date', value.savedDate),
           _kv('Time', value.slot),
+          if (bookingForLabel(value.appointmentInfo.bookingFor).isNotEmpty)
+            _kv('Booking For',
+                bookingForLabel(value.appointmentInfo.bookingFor)),
           _kv('Transaction ID', '#PB-${value.appointmentId}',
               valueColor: ThemeProvider.gold, valueWeight: FontWeight.w700),
           _kv('Payment Method', method),

@@ -1,3 +1,4 @@
+import 'package:salon_user/app/backend/models/salon_model.dart';
 // class SearchIndividualModel {
 //   int? id;
 //   int? uid;
@@ -60,6 +61,7 @@ class SearchIndividualModel {
   double? salonLng;
   double? distance;
   int? gender;
+  List<int> genders = [];
   int? duration;
   double? price;
   double? off;
@@ -96,23 +98,41 @@ class SearchIndividualModel {
     serviceName = json['service_name']?.toString() ?? 'Unknown Service';
     id = int.tryParse(json['id']?.toString() ?? '') ?? 0;
     uid = int.tryParse(json['uid']?.toString() ?? '') ?? 0;
-    name = json['name']?.toString() ?? 'Unknown Name';
-    isPremium = json['is_premium'] == true ||
-        json['is_premium']?.toString() == '1';
+    // getTopFreelancer puts name and photo under userInfo, not top level.
+    final rawInfo = json['userInfo'] ?? json['user_info'];
+    final info = rawInfo is Map ? rawInfo : const {};
+    String? text(dynamic v) {
+      final t = v?.toString().trim() ?? '';
+      return (t.isEmpty || t == 'null') ? null : t;
+    }
+
+    final infoName =
+        '${text(info['first_name']) ?? ''} ${text(info['last_name']) ?? ''}'
+            .trim();
+    name = text(json['name']) ??
+        (infoName.isNotEmpty ? infoName : null) ??
+        'Unknown Name';
+    isPremium =
+        json['is_premium'] == true || json['is_premium']?.toString() == '1';
     status = int.tryParse(json['status']?.toString() ?? '') ?? 1;
     rating = double.tryParse(json['rating']?.toString() ?? '') ?? 0.0;
     totalRating = int.tryParse(json['total_rating']?.toString() ?? '') ?? 0;
     address = json['address']?.toString() ?? 'Unknown Address';
-    cover = json['cover']?.toString() ?? '';
-    salonLat = double.tryParse(
-            (json['salon_lat'] ?? json['lat'])?.toString() ?? '') ??
-        0.0;
-    salonLng = double.tryParse(
-            (json['salon_lng'] ?? json['lng'])?.toString() ?? '') ??
-        0.0;
+    cover = text(json['cover']) ??
+        text(info['cover']) ??
+        text(json['image']) ??
+        text(json['background']) ??
+        '';
+    salonLat =
+        double.tryParse((json['salon_lat'] ?? json['lat'])?.toString() ?? '') ??
+            0.0;
+    salonLng =
+        double.tryParse((json['salon_lng'] ?? json['lng'])?.toString() ?? '') ??
+            0.0;
     distance = double.tryParse(json['distance']?.toString() ?? '') ?? 0.0;
-    gender = int.tryParse(json['gender']?.toString() ?? '') ?? 0;
-    duration = int.tryParse(json['duration']?.toString() ?? '') ?? 0;
+    gender = int.tryParse(json['gender']?.toString() ?? '');
+    genders = parseGenders(json, gender);
+    duration = int.tryParse(json['duration']?.toString() ?? '');
     price = double.tryParse(json['price']?.toString() ?? '') ?? 0.0;
     off = double.tryParse(json['off']?.toString() ?? '') ?? 0.0;
     discount = double.tryParse(json['discount']?.toString() ?? '') ?? 0.0;
@@ -138,6 +158,7 @@ class SearchIndividualModel {
     data['salon_lng'] = salonLng;
     data['distance'] = distance;
     data['gender'] = gender;
+    data['genders'] = genders;
     data['duration'] = duration;
     data['price'] = price;
     data['off'] = off;

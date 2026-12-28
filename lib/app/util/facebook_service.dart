@@ -8,6 +8,11 @@ class FacebookService {
       await _facebookAppEvents.setAdvertiserTracking(enabled: true);
       await _facebookAppEvents.setAutoLogAppEventsEnabled(false);
     } catch (_) {}
+    // Auto-logging is off (see AndroidManifest), so the app-open event that
+    // Meta Ads Manager uses to count installs must be sent by hand.
+    try {
+      await _facebookAppEvents.activateApp();
+    } catch (_) {}
   }
 
   /// Logs a standard event when a user completes registration.

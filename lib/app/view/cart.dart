@@ -1,12 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:salon_user/app/backend/models/coupons_model.dart';
 import 'package:salon_user/app/controller/cart_controller.dart';
+import 'package:salon_user/app/controller/coupon_controller.dart';
+import 'package:salon_user/app/controller/service_cart_controller.dart';
+import 'package:salon_user/app/helper/discount_rules.dart';
 import 'package:salon_user/app/controller/product_cart_controller.dart';
 import 'package:salon_user/app/controller/tabs_controller.dart';
 import 'package:salon_user/app/env.dart';
 import 'package:salon_user/app/helper/desktop.dart';
 import 'package:salon_user/app/helper/router.dart';
 import 'package:salon_user/app/util/theme.dart';
+import 'package:salon_user/app/util/toast.dart';
 import 'package:salon_user/app/view/widgets/elite_ui.dart';
 
 class CartScreen extends StatefulWidget {
@@ -17,12 +22,135 @@ class CartScreen extends StatefulWidget {
 }
 
 class _CartScreenState extends State<CartScreen> {
-  final _coupon = TextEditingController();
+  /// Coupon applied from the Offers page, if it can be used on products.
+  /// Service-only offers are ignored here, same as checkout.
+  CouponsModel? _productCoupon() {
+    if (!Get.isRegistered<ServiceCartController>()) return null;
+    final c = Get.find<ServiceCartController>().selectedCoupon;
+    final hasCoupon = (c.code ?? '').isNotEmpty || (c.id ?? 0) > 0;
+    final serviceOnly =
+        c.services.isNotEmpty || (c.serviceIds ?? '').trim().isNotEmpty;
+    return hasCoupon && !serviceOnly ? c : null;
+  }
 
-  @override
-  void dispose() {
-    _coupon.dispose();
-    super.dispose();
+  double _couponDiscount(CouponsModel? coupon, double base) {
+    if (coupon == null) return 0;
+    return DiscountRules.couponOff(
+      type: coupon.type ?? 1,
+      value: coupon.discount ?? 0,
+      upto: coupon.upto ?? 0,
+      base: base,
+    ).amount;
+  }
+
+  Future<void> _openCoupons() async {
+    final cart = Get.find<ProductCartController>();
+    if (cart.savedInCart.isEmpty) return;
+    Get.delete<CouponController>(force: true);
+    await Get.toNamed(AppRouter.getCouponRoutes(), arguments: [
+      'product',
+      '',
+      '',
+      cart.savedInCart.first.freelacerId.toString(),
+      cart.totalPrice.toString(),
+    ]);
+    if (!mounted || !Get.isRegistered<ServiceCartController>()) return;
+    final picked = Get.find<ServiceCartController>().selectedCoupon;
+    final hasPicked = (picked.code ?? '').isNotEmpty || (picked.id ?? 0) > 0;
+    if (hasPicked && _productCoupon() == null) {
+      showToast('This coupon is only for services.'.tr);
+      Get.find<ServiceCartController>().onSaveCoupon(CouponsModel());
+    }
+    setState(() {});
+  }
+
+  void _removeCoupon() {
+    if (Get.isRegistered<ServiceCartController>()) {
+      Get.find<ServiceCartController>().onSaveCoupon(CouponsModel());
+    }
+    setState(() {});
+  }
+
+  Widget _couponSection(
+      CartController value, CouponsModel? coupon, double saved) {
+    if (coupon == null) {
+      return InkWell(
+        onTap: _openCoupons,
+        borderRadius: BorderRadius.circular(10),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+          decoration: BoxDecoration(
+            border:
+                Border.all(color: ThemeProvider.gold.withValues(alpha: 0.5)),
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: Row(
+            children: [
+              const Icon(Icons.local_offer_outlined,
+                  color: ThemeProvider.gold, size: 20),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text('Apply Coupon'.tr,
+                    style: ThemeProvider.sans(
+                        size: 14,
+                        weight: FontWeight.w700,
+                        color: ThemeProvider.gold)),
+              ),
+              const Icon(Icons.chevron_right, color: ThemeProvider.gold),
+            ],
+          ),
+        ),
+      );
+    }
+    final code =
+        (coupon.code ?? '').isNotEmpty ? coupon.code! : (coupon.name ?? '');
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: ThemeProvider.gold.withValues(alpha: 0.08),
+        border: Border.all(color: ThemeProvider.gold.withValues(alpha: 0.5)),
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Row(
+        children: [
+          const Icon(Icons.check_circle, color: ThemeProvider.gold, size: 20),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(code,
+                    style: ThemeProvider.sans(
+                        size: 14,
+                        weight: FontWeight.w800,
+                        color: ThemeProvider.gold,
+                        letterSpacing: 0.8)),
+                const SizedBox(height: 2),
+                Text(
+                  saved > 0
+                      ? '${'You save'.tr} ${elitePrice(value.currencySide, value.currencySymbol, saved, digits: 2)}'
+                      : 'Coupon applied'.tr,
+                  style: ThemeProvider.sans(size: 12, color: Colors.white70),
+                ),
+              ],
+            ),
+          ),
+          TextButton(
+            onPressed: _openCoupons,
+            child: Text('CHANGE'.tr,
+                style: ThemeProvider.sans(
+                    size: 11,
+                    weight: FontWeight.w700,
+                    color: ThemeProvider.gold)),
+          ),
+          IconButton(
+            onPressed: _removeCoupon,
+            icon: const Icon(Icons.close, color: Colors.white54, size: 18),
+            visualDensity: VisualDensity.compact,
+          ),
+        ],
+      ),
+    );
   }
 
   @override
@@ -44,8 +172,7 @@ class _CartScreenState extends State<CartScreen> {
               : desktop
                   ? WebInnerPage(
                       title: 'Cart Selection'.tr,
-                      subtitle:
-                          'Review your premium wellness curated list.'.tr,
+                      subtitle: 'Review your premium wellness curated list.'.tr,
                       main: Column(
                         children: List.generate(
                           value.savedInCart.length,
@@ -70,7 +197,8 @@ class _CartScreenState extends State<CartScreen> {
                             style: ThemeProvider.serif(
                                 size: 28, weight: FontWeight.w700)),
                         const SizedBox(height: 4),
-                        Text('Review your premium wellness curated list.'.tr,
+                        Text(
+                          'Review your premium wellness curated list.'.tr,
                           style: ThemeProvider.sans(
                               size: 13, color: ThemeProvider.greyColor),
                         ),
@@ -137,8 +265,8 @@ class _CartScreenState extends State<CartScreen> {
                     color: ThemeProvider.gold),
                 title: Text('Products'.tr,
                     style: ThemeProvider.sans(size: 15, color: Colors.white)),
-                trailing: const Icon(Icons.chevron_right,
-                    color: ThemeProvider.gold),
+                trailing:
+                    const Icon(Icons.chevron_right, color: ThemeProvider.gold),
                 onTap: () {
                   Get.back();
                   Get.back();
@@ -147,12 +275,12 @@ class _CartScreenState extends State<CartScreen> {
               ),
               ListTile(
                 contentPadding: EdgeInsets.zero,
-                leading: const Icon(Icons.spa_outlined,
-                    color: ThemeProvider.gold),
+                leading:
+                    const Icon(Icons.spa_outlined, color: ThemeProvider.gold),
                 title: Text('Services'.tr,
                     style: ThemeProvider.sans(size: 15, color: Colors.white)),
-                trailing: const Icon(Icons.chevron_right,
-                    color: ThemeProvider.gold),
+                trailing:
+                    const Icon(Icons.chevron_right, color: ThemeProvider.gold),
                 onTap: () {
                   Get.back();
                   Get.back();
@@ -198,7 +326,8 @@ class _CartScreenState extends State<CartScreen> {
                   padding:
                       const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                   color: const Color(0xFF2A2A2A),
-                  child: Text('PRODUCT'.tr,
+                  child: Text(
+                    'PRODUCT'.tr,
                     style: ThemeProvider.sans(size: 8, letterSpacing: 0.6),
                   ),
                 ),
@@ -286,42 +415,26 @@ class _CartScreenState extends State<CartScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('REDEEM COUPON'.tr,
+          Text(
+            'REDEEM COUPON'.tr,
             style: ThemeProvider.sans(
               size: 10,
               color: ThemeProvider.gold,
               letterSpacing: 1.2,
             ),
           ),
-          TextField(
-            controller: _coupon,
-            style: ThemeProvider.sans(size: 14),
-            decoration: InputDecoration(
-              hintText: 'Enter code',
-              hintStyle:
-                  ThemeProvider.sans(size: 13, color: ThemeProvider.greyColor),
-              suffixIcon: TextButton(
-                onPressed: () {},
-                child: Text('APPLY'.tr,
-                    style: ThemeProvider.sans(
-                        size: 12,
-                        weight: FontWeight.w700,
-                        color: ThemeProvider.gold)),
-              ),
-              enabledBorder: const UnderlineInputBorder(
-                borderSide: BorderSide(color: Color(0xFF2A2A2A)),
-              ),
-              focusedBorder: const UnderlineInputBorder(
-                borderSide: BorderSide(color: ThemeProvider.gold),
-              ),
-            ),
-          ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 8),
           GetBuilder<ProductCartController>(
             builder: (productCart) {
+              final coupon = _productCoupon();
+              final saved = _couponDiscount(coupon, productCart.totalPrice);
+              var total = productCart.displayTotal - saved;
+              if (total < 0) total = 0;
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  _couponSection(value, coupon, saved),
+                  const SizedBox(height: 16),
                   _bill(
                       'Original Amount'.tr,
                       elitePrice(value.currencySide, value.currencySymbol,
@@ -341,11 +454,13 @@ class _CartScreenState extends State<CartScreen> {
                       'Delivery charge'.tr,
                       productCart.displayDelivery <= 0
                           ? 'Free delivery'.tr
-                          : elitePrice(
-                              value.currencySide,
-                              value.currencySymbol,
+                          : elitePrice(value.currencySide, value.currencySymbol,
                               productCart.displayDelivery,
                               digits: 2)),
+                  if (saved > 0)
+                    _bill(
+                        '${'Coupon'.tr} (${coupon?.code ?? coupon?.name ?? ''})',
+                        '- ${elitePrice(value.currencySide, value.currencySymbol, saved, digits: 2)}'),
                   const SizedBox(height: 10),
                   Text('TOTAL AMOUNT'.tr,
                       style: ThemeProvider.sans(
@@ -355,8 +470,8 @@ class _CartScreenState extends State<CartScreen> {
                   Row(
                     children: [
                       Text(
-                        elitePrice(value.currencySide, value.currencySymbol,
-                            productCart.displayTotal,
+                        elitePrice(
+                            value.currencySide, value.currencySymbol, total,
                             digits: 2),
                         style: ThemeProvider.price(
                             size: 28,
@@ -390,7 +505,8 @@ class _CartScreenState extends State<CartScreen> {
                 Expanded(
                   child: Text.rich(
                     TextSpan(
-                      style: ThemeProvider.sans(size: 12, color: Colors.white70),
+                      style:
+                          ThemeProvider.sans(size: 12, color: Colors.white70),
                       children: [
                         const TextSpan(text: 'Add '),
                         TextSpan(
@@ -450,7 +566,8 @@ class _CartScreenState extends State<CartScreen> {
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Text('Proceed to Checkout'.tr,
-                        style: ThemeProvider.serif(size: 18, color: Colors.black)),
+                        style:
+                            ThemeProvider.serif(size: 18, color: Colors.black)),
                     const SizedBox(width: 6),
                     const Icon(Icons.chevron_right),
                   ],
@@ -461,7 +578,8 @@ class _CartScreenState extends State<CartScreen> {
             const Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(Icons.credit_card, size: 16, color: ThemeProvider.greyColor),
+                Icon(Icons.credit_card,
+                    size: 16, color: ThemeProvider.greyColor),
                 SizedBox(width: 16),
                 Icon(Icons.payments_outlined,
                     size: 16, color: ThemeProvider.greyColor),

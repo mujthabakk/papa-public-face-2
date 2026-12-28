@@ -1,6 +1,28 @@
 import 'package:salon_user/app/backend/models/timing_model.dart';
 import 'package:salon_user/app/util/open_hours.dart';
 
+/// All groups a partner serves (0 Kid, 1 Male, 2 Female, 3 Family), from
+/// `genders` (list), else `gender_csv` ("0,2"), else the single `gender`.
+List<int> parseGenders(Map<String, dynamic> json, int? single) {
+  final out = <int>[];
+  void add(dynamic v) {
+    final g = int.tryParse('$v'.trim());
+    if (g != null && g >= 0 && g <= 3 && !out.contains(g)) out.add(g);
+  }
+
+  final raw = json['genders'];
+  if (raw is List) {
+    raw.forEach(add);
+  } else if (raw is String) {
+    raw.split(',').forEach(add);
+  }
+  if (out.isEmpty && json['gender_csv'] != null) {
+    json['gender_csv'].toString().split(',').forEach(add);
+  }
+  if (out.isEmpty && single != null) add(single);
+  return out;
+}
+
 class SalonModel {
   int? serviceId;
   String? serviceName;
@@ -16,6 +38,7 @@ class SalonModel {
   bool? isPremium;
   double? distance;
   int? gender;
+  List<int> genders = [];
   int? status;
   int? duration;
   double? price;
@@ -62,21 +85,22 @@ class SalonModel {
     uid = int.tryParse(json['uid']?.toString() ?? '') ?? 0;
     name = json['name']?.toString() ?? 'Unknown Name';
     status = int.tryParse(json['status']?.toString() ?? '') ?? 1;
-    isPremium = json['is_premium'] == true ||
-        json['is_premium']?.toString() == '1';
+    isPremium =
+        json['is_premium'] == true || json['is_premium']?.toString() == '1';
     rating = double.tryParse(json['rating']?.toString() ?? '') ?? 0.0;
     totalRating = int.tryParse(json['total_rating']?.toString() ?? '') ?? 0;
     address = json['address']?.toString() ?? 'Unknown Address';
     cover = json['cover']?.toString() ?? '';
-    salonLat = double.tryParse(
-            (json['salon_lat'] ?? json['lat'])?.toString() ?? '') ??
-        0.0;
-    salonLng = double.tryParse(
-            (json['salon_lng'] ?? json['lng'])?.toString() ?? '') ??
-        0.0;
+    salonLat =
+        double.tryParse((json['salon_lat'] ?? json['lat'])?.toString() ?? '') ??
+            0.0;
+    salonLng =
+        double.tryParse((json['salon_lng'] ?? json['lng'])?.toString() ?? '') ??
+            0.0;
     distance = double.tryParse(json['distance']?.toString() ?? '') ?? 0.0;
-    gender = int.tryParse(json['gender']?.toString() ?? '') ?? 0;
-    duration = int.tryParse(json['duration']?.toString() ?? '') ?? 0;
+    gender = int.tryParse(json['gender']?.toString() ?? '');
+    genders = parseGenders(json, gender);
+    duration = int.tryParse(json['duration']?.toString() ?? '');
     price = double.tryParse(json['price']?.toString() ?? '') ?? 0.0;
     off = double.tryParse(json['off']?.toString() ?? '') ?? 0.0;
     discount = double.tryParse(json['discount']?.toString() ?? '') ?? 0.0;
@@ -122,6 +146,7 @@ class SalonModel {
     data['salon_lng'] = salonLng;
     data['distance'] = distance;
     data['gender'] = gender;
+    data['genders'] = genders;
     data['duration'] = duration;
     data['price'] = price;
     data['off'] = off;

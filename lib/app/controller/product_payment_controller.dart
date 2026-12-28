@@ -4,6 +4,7 @@ import 'package:geolocator/geolocator.dart';
 import 'package:get/get.dart';
 import 'package:jiffy/jiffy.dart';
 import 'package:razorpay_flutter/razorpay_flutter.dart';
+import 'package:salon_user/app/backend/api/api_response.dart';
 import 'package:salon_user/app/backend/api/handler.dart';
 import 'package:salon_user/app/backend/models/address_model.dart';
 import 'package:salon_user/app/backend/models/coupons_model.dart';
@@ -948,6 +949,16 @@ class ProductPaymentController extends GetxController implements GetxService {
     Get.back();
 
     if (response.statusCode == 200) {
+      final map = ApiBody.asMap(response.body);
+      if (map?['success'] == false) {
+        // e.g. "Your wallet balance is not enough..." (Spin & Win credit reset
+        // or old balance on screen): show the server text and reload wallet.
+        showToast(ApiBody.message(response) ?? 'Unable to place the order.');
+        await getMyWalletAmount();
+        calculateAllCharge();
+        update();
+        return;
+      }
       debugPrint('Order Create Success: ${response.bodyString}');
       Get.defaultDialog(
         title: '',

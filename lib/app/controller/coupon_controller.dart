@@ -229,6 +229,8 @@ class CouponController extends GetxController implements GetxService {
   void openPartner(OfferPartnerModel partner, {List<int> serviceIds = const []}) {
     final id = partner.id ?? 0;
     if (id <= 0) return;
+    // Prefer the services this partner joined the campaign with.
+    if (partner.serviceIds.isNotEmpty) serviceIds = partner.serviceIds;
     if ((partner.type ?? '').toLowerCase() == 'individual') {
       Get.delete<SpecialistController>(force: true);
       Get.toNamed(AppRouter.getSpecialistRoutes(),
@@ -306,12 +308,13 @@ class CouponController extends GetxController implements GetxService {
       return;
     }
     Get.bottomSheet(
+      // Colour on the sheet's own Material so ListTile ink stays visible.
+      backgroundColor: const Color(0xFF1A1A1A),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+      ),
       Container(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
-        decoration: const BoxDecoration(
-          color: Color(0xFF1A1A1A),
-          borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
-        ),
         child: SafeArea(
           child: Column(
             mainAxisSize: MainAxisSize.min,

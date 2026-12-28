@@ -265,11 +265,12 @@ class _AccountScreenState extends State<AccountScreen> {
             ),
           ),
           const SizedBox(height: 8),
-          Container(
-            decoration: BoxDecoration(
-              color: ThemeProvider.surface,
-              borderRadius: BorderRadius.circular(12),
-            ),
+          // Material (not a coloured Container) so the ListTile rows can
+          // paint their ink splashes on it.
+          Material(
+            color: ThemeProvider.surface,
+            borderRadius: BorderRadius.circular(12),
+            clipBehavior: Clip.antiAlias,
             child: Column(children: children),
           ),
         ],

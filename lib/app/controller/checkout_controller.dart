@@ -95,8 +95,7 @@ class CheckoutController extends GetxController implements GetxService {
   Future<void> loadCashback() async {
     try {
       if (!Get.isRegistered<CashbackParser>()) return;
-      cashbackPercent =
-          await Get.find<CashbackParser>().percentFor('partner');
+      cashbackPercent = await Get.find<CashbackParser>().percentFor('partner');
     } catch (e) {
       cashbackPercent = 0;
       debugPrint('loadCashback: $e');
@@ -234,7 +233,7 @@ class CheckoutController extends GetxController implements GetxService {
       Get.toNamed(AppRouter.getSlotRoutes());
     } else {
       Get.delete<LoginController>(force: true);
-      AppRouter.openLogin();
+      AppRouter.openLogin(thenOpen: [AppRouter.getSlotRoutes()]);
     }
     currencySide = parser.getCurrencySide();
     currencySymbol = parser.getCurrencySymbol();

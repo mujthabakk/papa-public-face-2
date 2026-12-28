@@ -11,3 +11,5 @@ GeneratedPluginRegistrant.java
 key.properties
 **/*.keystore
 **/*.jks
+# Release signing key is kept in the repo on purpose.
+!papabear.keystore

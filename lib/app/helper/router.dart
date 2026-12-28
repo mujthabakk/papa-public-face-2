@@ -212,10 +212,13 @@ class AppRouter {
   static String getWelcomeRoute() => welcome;
   static String getLoginRoute() => login;
 
-  static Future<dynamic>? openLogin({dynamic arguments}) {
-    PostLoginNav.capture();
+  /// [thenOpen]: pages to continue to after login, on top of the current one.
+  static Future<dynamic>? openLogin(
+      {dynamic arguments, List<String> thenOpen = const []}) {
+    PostLoginNav.capture(thenOpen: thenOpen);
     return Get.toNamed(login, arguments: arguments);
   }
+
   static String getRegisterRoute() => register;
   static String getResetPasswordRoute() => resetPassword;
   static String getTabsBarRoute() => tabsBarRoutes;
@@ -577,8 +580,7 @@ class AppRouter {
         page: () => const ComplaintScreen(),
         binding: ComplaintsBinding(),
         fullscreenDialog: true),
-    GetPage(
-        name: afterPaymentRoutes, page: () => const AfterPaymentScreen()),
+    GetPage(name: afterPaymentRoutes, page: () => const AfterPaymentScreen()),
     // GetPage(
     //     name: qrcode,
     //     page: () => const LiveDecodePage(),

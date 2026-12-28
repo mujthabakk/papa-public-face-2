@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:jiffy/jiffy.dart';
+import 'package:salon_user/app/view/widgets/booking_for_dialog.dart';
 import 'package:salon_user/app/backend/models/appointment_model.dart';
 import 'package:salon_user/app/controller/add_review_controller.dart';
 import 'package:salon_user/app/controller/booking_controller.dart';
@@ -74,108 +75,110 @@ class _BookingScreenState extends State<BookingScreen> {
                 }
               },
               child: Scaffold(
-              backgroundColor: ThemeProvider.backgroundColor,
-              appBar: EliteAppBar(
-                showBack: true,
-                title: 'My Appointments'.tr,
-                onBack: () {
-                  if (Get.currentRoute == AppRouter.bookingRoutes) {
-                    Get.back();
-                    return;
-                  }
-                  if (Get.key.currentState?.canPop() == true &&
-                      Get.currentRoute != AppRouter.tabsBarRoutes) {
-                    Get.back();
-                    return;
-                  }
-                  if (Get.isRegistered<TabsController>()) {
-                    Get.find<TabsController>().updateTabId(5);
-                  }
-                },
-                onMore: c.parser.haveLoggedIn() ? c.getAppointmentById : null,
-              ),
-              body: !c.parser.haveLoggedIn()
-                  ? _login(c)
-                  : c.apiCalled == false
-                      ? const Center(
-                          child: CircularProgressIndicator(
-                              color: ThemeProvider.gold),
-                        )
-                      : ListView(
-                          padding: EdgeInsets.fromLTRB(
-                            Desktop.of(context) ? 32 : 16,
-                            8,
-                            Desktop.of(context) ? 32 : 16,
-                            Desktop.listBottom(context),
+                backgroundColor: ThemeProvider.backgroundColor,
+                appBar: EliteAppBar(
+                  showBack: true,
+                  title: 'My Appointments'.tr,
+                  onBack: () {
+                    if (Get.currentRoute == AppRouter.bookingRoutes) {
+                      Get.back();
+                      return;
+                    }
+                    if (Get.key.currentState?.canPop() == true &&
+                        Get.currentRoute != AppRouter.tabsBarRoutes) {
+                      Get.back();
+                      return;
+                    }
+                    if (Get.isRegistered<TabsController>()) {
+                      Get.find<TabsController>().updateTabId(5);
+                    }
+                  },
+                  onMore: c.parser.haveLoggedIn() ? c.getAppointmentById : null,
+                ),
+                body: !c.parser.haveLoggedIn()
+                    ? _login(c)
+                    : c.apiCalled == false
+                        ? const Center(
+                            child: CircularProgressIndicator(
+                                color: ThemeProvider.gold),
+                          )
+                        : ListView(
+                            padding: EdgeInsets.fromLTRB(
+                              Desktop.of(context) ? 32 : 16,
+                              8,
+                              Desktop.of(context) ? 32 : 16,
+                              Desktop.listBottom(context),
+                            ),
+                            children: [
+                              Text(
+                                'NEXT SESSIONS'.tr,
+                                style: ThemeProvider.sans(
+                                  size: 11,
+                                  color: ThemeProvider.gold,
+                                  letterSpacing: 1.4,
+                                ),
+                              ),
+                              Text('Upcoming'.tr,
+                                  style: ThemeProvider.serif(size: 28)),
+                              const SizedBox(height: 12),
+                              if (c.appointmentList.isEmpty)
+                                const EliteApiUnavailable(
+                                  title: 'No bookings yet',
+                                  subtitle:
+                                      'Your upcoming appointments will appear here.',
+                                  icon: Icons.calendar_today_outlined,
+                                )
+                              else if (Desktop.of(context))
+                                GridView.count(
+                                  shrinkWrap: true,
+                                  physics: const NeverScrollableScrollPhysics(),
+                                  crossAxisCount: 2,
+                                  mainAxisSpacing: 12,
+                                  crossAxisSpacing: 12,
+                                  childAspectRatio: 1.55,
+                                  children: c.appointmentList
+                                      .map((a) => _upcoming(c, a))
+                                      .toList(),
+                                )
+                              else
+                                ...c.appointmentList
+                                    .map((a) => _upcoming(c, a)),
+                              const SizedBox(height: 18),
+                              Text(
+                                'RECORD OF EXCELLENCE'.tr,
+                                style: ThemeProvider.sans(
+                                  size: 11,
+                                  color: ThemeProvider.gold,
+                                  letterSpacing: 1.4,
+                                ),
+                              ),
+                              Row(
+                                children: [
+                                  Expanded(
+                                      child: Text('History'.tr,
+                                          style:
+                                              ThemeProvider.serif(size: 28))),
+                                  Text('Download Receipts'.tr,
+                                      style: ThemeProvider.sans(
+                                          size: 12, color: ThemeProvider.gold)),
+                                ],
+                              ),
+                              const SizedBox(height: 12),
+                              EliteCard(
+                                child: c.appointmentListOld.isEmpty
+                                    ? const EliteApiUnavailable(
+                                        title: 'No past appointments',
+                                        icon: Icons.history,
+                                      )
+                                    : Column(
+                                        children: c.appointmentListOld
+                                            .map((a) => _history(c, a))
+                                            .toList(),
+                                      ),
+                              ),
+                            ],
                           ),
-                          children: [
-                            Text(
-                              'NEXT SESSIONS'.tr,
-                              style: ThemeProvider.sans(
-                                size: 11,
-                                color: ThemeProvider.gold,
-                                letterSpacing: 1.4,
-                              ),
-                            ),
-                            Text('Upcoming'.tr,
-                                style: ThemeProvider.serif(size: 28)),
-                            const SizedBox(height: 12),
-                            if (c.appointmentList.isEmpty)
-                              const EliteApiUnavailable(
-                                title: 'No bookings yet',
-                                subtitle:
-                                    'Your upcoming appointments will appear here.',
-                                icon: Icons.calendar_today_outlined,
-                              )
-                            else if (Desktop.of(context))
-                              GridView.count(
-                                shrinkWrap: true,
-                                physics: const NeverScrollableScrollPhysics(),
-                                crossAxisCount: 2,
-                                mainAxisSpacing: 12,
-                                crossAxisSpacing: 12,
-                                childAspectRatio: 1.55,
-                                children: c.appointmentList
-                                    .map((a) => _upcoming(c, a))
-                                    .toList(),
-                              )
-                            else
-                              ...c.appointmentList.map((a) => _upcoming(c, a)),
-                            const SizedBox(height: 18),
-                            Text(
-                              'RECORD OF EXCELLENCE'.tr,
-                              style: ThemeProvider.sans(
-                                size: 11,
-                                color: ThemeProvider.gold,
-                                letterSpacing: 1.4,
-                              ),
-                            ),
-                            Row(
-                              children: [
-                                Expanded(
-                                    child: Text('History'.tr,
-                                        style: ThemeProvider.serif(size: 28))),
-                                Text('Download Receipts'.tr,
-                                    style: ThemeProvider.sans(
-                                        size: 12, color: ThemeProvider.gold)),
-                              ],
-                            ),
-                            const SizedBox(height: 12),
-                            EliteCard(
-                              child: c.appointmentListOld.isEmpty
-                                  ? const EliteApiUnavailable(
-                                      title: 'No past appointments',
-                                      icon: Icons.history,
-                                    )
-                                  : Column(
-                                      children: c.appointmentListOld
-                                          .map((a) => _history(c, a))
-                                          .toList(),
-                                    ),
-                            ),
-                          ],
-                        ),
-            ),
+              ),
             );
           },
         );
@@ -264,6 +267,14 @@ class _BookingScreenState extends State<BookingScreen> {
                 Text(' ${a.slot ?? ''}',
                     style: ThemeProvider.sans(
                         size: 12, color: ThemeProvider.greyColor)),
+                if (bookingForLabel(a.bookingFor).isNotEmpty) ...[
+                  const SizedBox(width: 14),
+                  const Icon(Icons.person_outline,
+                      size: 13, color: ThemeProvider.greyColor),
+                  Text(' ${bookingForLabel(a.bookingFor)}',
+                      style: ThemeProvider.sans(
+                          size: 12, color: ThemeProvider.gold)),
+                ],
               ],
             ),
             const SizedBox(height: 12),
@@ -274,9 +285,8 @@ class _BookingScreenState extends State<BookingScreen> {
                     label: 'Reschedule'.tr,
                     onTap: () {
                       Get.delete<RescheduleSlotController>(force: true);
-                      final uid = (a.salonId ?? 0) != 0
-                          ? a.salonId
-                          : a.freelancerId;
+                      final uid =
+                          (a.salonId ?? 0) != 0 ? a.salonId : a.freelancerId;
                       final type =
                           (a.salonId ?? 0) != 0 ? 'salon' : 'individual';
                       Get.toNamed(AppRouter.getRescheduleSlotRoutes(),
@@ -327,7 +337,12 @@ class _BookingScreenState extends State<BookingScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(_title(a), style: ThemeProvider.sans(size: 14)),
-                      Text(_date(a.saveDate),
+                      Text(
+                          [
+                            _date(a.saveDate),
+                            if (bookingForLabel(a.bookingFor).isNotEmpty)
+                              bookingForLabel(a.bookingFor),
+                          ].join('  ·  '),
                           style: ThemeProvider.sans(
                               size: 11, color: ThemeProvider.greyColor)),
                     ],

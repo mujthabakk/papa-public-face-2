@@ -13,6 +13,7 @@ import 'package:salon_user/app/helper/router.dart';
 import 'package:salon_user/app/util/open_hours.dart';
 import 'package:salon_user/app/util/theme.dart';
 import 'package:salon_user/app/view/imageviewer.dart';
+import 'package:salon_user/app/view/widgets/booking_for_dialog.dart';
 import 'package:salon_user/app/view/widgets/elite_ui.dart';
 
 class ServicesScreen extends StatefulWidget {
@@ -117,8 +118,7 @@ class _ServicesScreenState extends State<ServicesScreen> {
   }
 
   Widget _webHero(ServicesController value) {
-    final cover =
-        '${Environments.imageURL}${value.salonDetails.cover ?? ''}';
+    final cover = '${Environments.imageURL}${value.salonDetails.cover ?? ''}';
     final hoursLabel = OpenHours.label(value.salonDetails.timing);
     final isOpen = OpenHours.isOpen(value.salonDetails.timing);
     return SizedBox(
@@ -176,8 +176,7 @@ class _ServicesScreenState extends State<ServicesScreen> {
                   value.salonDetails.name ?? '',
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: ThemeProvider.serif(
-                      size: 32, weight: FontWeight.w700),
+                  style: ThemeProvider.serif(size: 32, weight: FontWeight.w700),
                 ),
                 const SizedBox(height: 10),
                 Wrap(
@@ -218,11 +217,11 @@ class _ServicesScreenState extends State<ServicesScreen> {
                 Row(
                   children: [
                     _webAction(Icons.language, 'Website'.tr, value.openWebsite),
-                    _webAction(Icons.phone_outlined, 'Call'.tr, value.callSalon),
+                    _webAction(
+                        Icons.phone_outlined, 'Call'.tr, value.callSalon),
                     _webAction(
                         Icons.chat_bubble_outline, 'Chat'.tr, value.onChat),
-                    _webAction(
-                        Icons.near_me_outlined, 'Map'.tr, value.openMap),
+                    _webAction(Icons.near_me_outlined, 'Map'.tr, value.openMap),
                     _webAction(Icons.share_outlined, 'Share'.tr, value.share),
                   ],
                 ),
@@ -415,8 +414,7 @@ class _ServicesScreenState extends State<ServicesScreen> {
             itemBuilder: (_, i) {
               final r = list[i];
               final name =
-                  '${r.user?.firstName ?? ''} ${r.user?.lastName ?? ''}'
-                      .trim();
+                  '${r.user?.firstName ?? ''} ${r.user?.lastName ?? ''}'.trim();
               return EliteCard(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -446,8 +444,8 @@ class _ServicesScreenState extends State<ServicesScreen> {
                         r.notes!,
                         maxLines: 3,
                         overflow: TextOverflow.ellipsis,
-                        style: ThemeProvider.sans(
-                            size: 12, color: Colors.white70),
+                        style:
+                            ThemeProvider.sans(size: 12, color: Colors.white70),
                       ),
                     ],
                   ],
@@ -475,7 +473,10 @@ class _ServicesScreenState extends State<ServicesScreen> {
               child: EliteGoldButton(
                 label:
                     'BOOK NOW  ·  ${elitePrice(value.currencySide, value.currencySymbol, cart.totalPrice, digits: 2)}',
-                onTap: value.onCheckout,
+                onTap: () async {
+                  if (await askBookingFor() == null) return;
+                  value.onCheckout();
+                },
               ),
             ),
           ),
@@ -485,8 +486,7 @@ class _ServicesScreenState extends State<ServicesScreen> {
   }
 
   Widget _hero(ServicesController value) {
-    final cover =
-        '${Environments.imageURL}${value.salonDetails.cover ?? ''}';
+    final cover = '${Environments.imageURL}${value.salonDetails.cover ?? ''}';
     final hoursLabel = OpenHours.label(value.salonDetails.timing);
     final isOpen = OpenHours.isOpen(value.salonDetails.timing);
     return SliverAppBar(
@@ -652,7 +652,8 @@ class _ServicesScreenState extends State<ServicesScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('About the Sanctuary'.tr,
+                  Text(
+                    'About the Sanctuary'.tr,
                     style: ThemeProvider.serif(
                         size: 20, color: ThemeProvider.gold),
                   ),
@@ -686,8 +687,7 @@ class _ServicesScreenState extends State<ServicesScreen> {
             ),
           _catalogTabs(value),
           if (value.catalogTab == 0)
-            ...(value.categoriesList.isNotEmpty ||
-                    value.servicesList.isNotEmpty
+            ...(value.categoriesList.isNotEmpty || value.servicesList.isNotEmpty
                 ? _serviceSections(value)
                 : [
                     const EliteApiUnavailable(
@@ -925,7 +925,8 @@ class _ServicesScreenState extends State<ServicesScreen> {
 
   Widget _socialLinks(ServicesController value) {
     final links = value.salonDetails.contactLinks;
-    final items = <({IconData icon, String label, bool enabled, VoidCallback onTap})>[
+    final items =
+        <({IconData icon, String label, bool enabled, VoidCallback onTap})>[
       (
         icon: Icons.camera_alt,
         label: 'Instagram'.tr,
@@ -1059,8 +1060,7 @@ class _ServicesScreenState extends State<ServicesScreen> {
     }
     if (leftover.isNotEmpty) {
       widgets.add(_sectionHeader('Curated Services', leftover.length));
-      widgets.addAll(
-          leftover.map((e) => _serviceCard(value, e.value, e.key)));
+      widgets.addAll(leftover.map((e) => _serviceCard(value, e.value, e.key)));
     }
     return widgets;
   }
@@ -1190,7 +1190,8 @@ class _ServicesScreenState extends State<ServicesScreen> {
             spacing: 12,
             runSpacing: 6,
             children: [
-              _chip(Icons.access_time, '${service.duration?.toInt() ?? 0} Mins'),
+              _chip(
+                  Icons.access_time, '${service.duration?.toInt() ?? 0} Mins'),
               _chip(Icons.bolt, _gender(service.gender)),
               _chip(
                 Icons.star,
@@ -1266,8 +1267,9 @@ class _ServicesScreenState extends State<ServicesScreen> {
             Text(
               elitePrice(
                   value.currencySide, value.currencySymbol, service.price),
-              style: ThemeProvider.sans(size: 12, color: ThemeProvider.greyColor)
-                  .copyWith(decoration: TextDecoration.lineThrough),
+              style:
+                  ThemeProvider.sans(size: 12, color: ThemeProvider.greyColor)
+                      .copyWith(decoration: TextDecoration.lineThrough),
             ),
           const Spacer(),
           Align(
@@ -1371,7 +1373,9 @@ class _ServicesScreenState extends State<ServicesScreen> {
                   Row(
                     children: [
                       Text(
-                        elitePrice(value.currencySide, value.currencySymbol,
+                        elitePrice(
+                            value.currencySide,
+                            value.currencySymbol,
                             (package.discount ?? 0) > 0
                                 ? package.off
                                 : package.price),
@@ -1409,16 +1413,15 @@ class _ServicesScreenState extends State<ServicesScreen> {
     );
   }
 
-  List<String> _packageNames(
-      PackagesModel package, ServicesController value) {
+  List<String> _packageNames(PackagesModel package, ServicesController value) {
     final ids = (package.serviceId ?? '')
         .split(',')
         .map((e) => e.trim())
         .where((e) => e.isNotEmpty);
     final names = <String>[];
     for (final id in ids) {
-      final match = value.servicesList.where(
-          (s) => s.id.toString() == id || s.serviceId.toString() == id);
+      final match = value.servicesList
+          .where((s) => s.id.toString() == id || s.serviceId.toString() == id);
       names.add(match.isEmpty ? 'Included service' : (match.first.name ?? ''));
     }
     return names;
@@ -1563,7 +1566,8 @@ class _ServicesScreenState extends State<ServicesScreen> {
                       '${s.firstName ?? ''} ${s.lastName ?? ''}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: ThemeProvider.sans(size: 11, color: ThemeProvider.gold),
+                      style: ThemeProvider.sans(
+                          size: 11, color: ThemeProvider.gold),
                     ),
                   ],
                 ),
@@ -1614,7 +1618,8 @@ class _ServicesScreenState extends State<ServicesScreen> {
                           style: ThemeProvider.serif(size: 15),
                         ),
                       ),
-                      const Icon(Icons.star, size: 14, color: ThemeProvider.gold),
+                      const Icon(Icons.star,
+                          size: 14, color: ThemeProvider.gold),
                       Text(
                         ' ${(r.rating ?? 0).toStringAsFixed(1)}',
                         style: ThemeProvider.sans(
@@ -1625,8 +1630,8 @@ class _ServicesScreenState extends State<ServicesScreen> {
                   if ((r.notes ?? '').isNotEmpty) ...[
                     const SizedBox(height: 6),
                     Text(r.notes!,
-                        style:
-                            ThemeProvider.sans(size: 12, color: Colors.white70)),
+                        style: ThemeProvider.sans(
+                            size: 12, color: Colors.white70)),
                   ],
                 ],
               ),
@@ -1651,7 +1656,10 @@ class _ServicesScreenState extends State<ServicesScreen> {
               child: EliteGoldButton(
                 label:
                     'BOOK NOW  ·  ${elitePrice(value.currencySide, value.currencySymbol, cart.totalPrice, digits: 2)}',
-                onTap: value.onCheckout,
+                onTap: () async {
+                  if (await askBookingFor() == null) return;
+                  value.onCheckout();
+                },
               ),
             ),
           ),

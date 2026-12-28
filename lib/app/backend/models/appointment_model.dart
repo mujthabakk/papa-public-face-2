@@ -32,6 +32,10 @@ class AppointmentModel {
   SalonInfo? salonInfo;
   IndividualInfo? individualInfo;
   OwnerInfoModel? ownerInfo;
+
+  /// Who the booking was for (0 Kids, 1 Gents, 2 Women, 3 Family); null
+  /// when the API doesn't send `booking_for`.
+  int? bookingFor;
   AppointmentModel(
       {this.id,
       this.uid,
@@ -95,6 +99,8 @@ class AppointmentModel {
     notes = json['notes'];
     extraField = json['extra_field'];
     status = json['status'];
+    bookingFor = int.tryParse(
+        (json['booking_for'] ?? json['booking_gender'])?.toString() ?? '');
     createdAt = json['created_at'];
     if (json.containsKey('salonInfo')) {
       salonInfo = json['salonInfo'] != null

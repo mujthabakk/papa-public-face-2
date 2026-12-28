@@ -40,6 +40,18 @@ class SpinnerParser {
     sharedPreferencesManager.putString(_spinPopupDateKey, _todayKey());
   }
 
+  static const String _creditPopupDateKey = 'spin_credit_popup_last_date';
+
+  /// Monthly "use it this month" popup: at most once per day per device.
+  bool shouldShowCreditPopup() {
+    final last = sharedPreferencesManager.getString(_creditPopupDateKey) ?? '';
+    return last != _todayKey();
+  }
+
+  void markCreditPopupShownToday() {
+    sharedPreferencesManager.putString(_creditPopupDateKey, _todayKey());
+  }
+
   int? getUidInt() {
     final uid = sharedPreferencesManager.getString('uid');
     if (uid == null || uid.isEmpty) return null;

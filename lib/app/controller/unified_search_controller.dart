@@ -63,10 +63,8 @@ class UnifiedSearchController extends GetxController implements GetxService {
     if (blob.isEmpty) return false;
     final needle = q.toLowerCase().trim();
     if (blob.contains(needle)) return true;
-    final tokens = needle
-        .split(RegExp(r'\s+'))
-        .where((t) => t.isNotEmpty)
-        .toList();
+    final tokens =
+        needle.split(RegExp(r'\s+')).where((t) => t.isNotEmpty).toList();
     if (tokens.isEmpty) return false;
     if (tokens.every((t) => blob.contains(t))) return true;
     return tokens.any((t) => t.length > 2 && blob.contains(t));
@@ -77,8 +75,11 @@ class UnifiedSearchController extends GetxController implements GetxService {
   bool get _extraFilters =>
       rateSelected || _genderFilterActive || facilitiesIds.isNotEmpty;
 
-  bool _matchesSelectedGender(int? gender) {
+  /// Matches if the partner serves the selected group: any value in
+  /// `genders`, falling back to the single `gender`.
+  bool _matchesSelectedGender(int? gender, [List<int> genders = const []]) {
     if (!_genderFilterActive) return true;
+    if (genders.isNotEmpty) return genders.contains(genderId);
     return gender == genderId;
   }
 
@@ -86,7 +87,7 @@ class UnifiedSearchController extends GetxController implements GetxService {
     final q = searchValue.trim().toLowerCase();
     if (q.isEmpty && !hasSearched && !browsingCatalog) return <SalonModel>[];
     return source.where((s) {
-      if (!_matchesSelectedGender(s.gender)) return false;
+      if (!_matchesSelectedGender(s.gender, s.genders)) return false;
       if (q.isEmpty && !_extraFilters) return true;
       if (rateSelected && (s.rating ?? 0) + 0.05 < starValue.value) {
         return false;
@@ -112,7 +113,7 @@ class UnifiedSearchController extends GetxController implements GetxService {
     final q = searchValue.trim().toLowerCase();
     if (q.isEmpty && !hasSearched && !browsingCatalog) return <SalonModel>[];
     return source.where((s) {
-      if (!_matchesSelectedGender(s.gender)) return false;
+      if (!_matchesSelectedGender(s.gender, s.genders)) return false;
       if (q.isEmpty) return true;
       return _hit(q, [s.serviceName, s.name, s.address]);
     }).toList();
@@ -140,13 +141,14 @@ class UnifiedSearchController extends GetxController implements GetxService {
     }).toList();
   }
 
-  List<SearchIndividualModel> _filterPeople(List<SearchIndividualModel> source) {
+  List<SearchIndividualModel> _filterPeople(
+      List<SearchIndividualModel> source) {
     final q = searchValue.trim().toLowerCase();
     if (q.isEmpty && !hasSearched && !browsingCatalog) {
       return <SearchIndividualModel>[];
     }
     return source.where((s) {
-      if (!_matchesSelectedGender(s.gender)) return false;
+      if (!_matchesSelectedGender(s.gender, s.genders)) return false;
       if (q.isEmpty && !_extraFilters) return true;
       if (rateSelected && (s.rating ?? 0) + 0.05 < starValue.value) {
         return false;
@@ -169,7 +171,8 @@ class UnifiedSearchController extends GetxController implements GetxService {
       if (uid > 0 && out.any((e) => e.uid == uid)) continue;
       if (uid <= 0 &&
           out.any((e) =>
-              (e.name ?? '').toLowerCase() == (item.name ?? '').toLowerCase())) {
+              (e.name ?? '').toLowerCase() ==
+              (item.name ?? '').toLowerCase())) {
         continue;
       }
       out.add(item);
@@ -204,8 +207,10 @@ class UnifiedSearchController extends GetxController implements GetxService {
   List<SearchIndividualModel> get filteredIndividualList {
     final api = _filterPeople(_individualList);
     final local = _filterPeople(_localFreelancers);
-    final out = <SearchIndividualModel>[...api];
-    for (final item in local) {
+    // Search returns one row per service, so the same freelancer can come
+    // back several times: keep one card per uid.
+    final out = <SearchIndividualModel>[];
+    for (final item in [...api, ...local]) {
       if ((item.uid ?? 0) > 0 && out.any((e) => e.uid == item.uid)) continue;
       out.add(item);
     }
@@ -472,6 +477,8 @@ class UnifiedSearchController extends GetxController implements GetxService {
       ));
     }
     for (final i in home.individualList) {
+      final uid = i.uid ?? i.id ?? 0;
+      if (uid > 0 && _localFreelancers.any((e) => e.uid == uid)) continue;
       final name =
           '${i.userInfo?.firstName ?? ''} ${i.userInfo?.lastName ?? ''}'.trim();
       _localFreelancers.add(SearchIndividualModel(
@@ -637,7 +644,16 @@ class UnifiedSearchController extends GetxController implements GetxService {
         final shop = SalonModel.fromJson(item);
         if (shop.status == 0) continue;
         final uid = shop.uid ?? 0;
-        if (uid > 0 && _localShops.any((e) => e.uid == uid)) continue;
+        if ((shop.name ?? '').trim().isEmpty) continue;
+        final existing =
+            uid > 0 ? _localShops.indexWhere((e) => e.uid == uid) : -1;
+        if (existing >= 0) {
+          // Home-screen seeds lack gender/duration; prefer the full API row.
+          if (_localShops[existing].gender == null && shop.gender != null) {
+            _localShops[existing] = shop;
+          }
+          continue;
+        }
         if (uid <= 0 &&
             _localShops.any((e) =>
                 (e.name ?? '').toLowerCase() ==
@@ -677,11 +693,18 @@ class UnifiedSearchController extends GetxController implements GetxService {
           }
         }
         if (person.status == 0) continue;
-        if ((person.uid ?? 0) > 0 &&
-            _localFreelancers.any((e) => e.uid == person.uid)) {
+        if ((person.name ?? '').trim().isEmpty) continue;
+        final existing = (person.uid ?? 0) > 0
+            ? _localFreelancers.indexWhere((e) => e.uid == person.uid)
+            : -1;
+        if (existing >= 0) {
+          // Home-screen seeds lack gender/duration; prefer the full API row.
+          if (_localFreelancers[existing].gender == null &&
+              person.gender != null) {
+            _localFreelancers[existing] = person;
+          }
           continue;
         }
-        if ((person.name ?? '').trim().isEmpty) continue;
         _localFreelancers.add(person);
       } catch (e) {
         debugPrint('skip catalog freelancer: $e');
@@ -782,8 +805,7 @@ class UnifiedSearchController extends GetxController implements GetxService {
     // Local suggestions from already-loaded shop / freelancer names.
     for (final s in _salonList) {
       final name = (s.name ?? '').trim();
-      if (name.isNotEmpty &&
-          name.toLowerCase().contains(query.toLowerCase())) {
+      if (name.isNotEmpty && name.toLowerCase().contains(query.toLowerCase())) {
         suggestions.add(name);
       }
       final service = (s.serviceName ?? '').trim();
@@ -794,8 +816,7 @@ class UnifiedSearchController extends GetxController implements GetxService {
     }
     for (final s in _localShops) {
       final name = (s.name ?? '').trim();
-      if (name.isNotEmpty &&
-          name.toLowerCase().contains(query.toLowerCase())) {
+      if (name.isNotEmpty && name.toLowerCase().contains(query.toLowerCase())) {
         suggestions.add(name);
       }
     }
@@ -808,22 +829,19 @@ class UnifiedSearchController extends GetxController implements GetxService {
     }
     for (final p in [..._productList, ..._localProducts]) {
       final name = (p.name ?? '').trim();
-      if (name.isNotEmpty &&
-          name.toLowerCase().contains(query.toLowerCase())) {
+      if (name.isNotEmpty && name.toLowerCase().contains(query.toLowerCase())) {
         suggestions.add(name);
       }
     }
     for (final s in _individualList) {
       final name = (s.name ?? '').trim();
-      if (name.isNotEmpty &&
-          name.toLowerCase().contains(query.toLowerCase())) {
+      if (name.isNotEmpty && name.toLowerCase().contains(query.toLowerCase())) {
         suggestions.add(name);
       }
     }
     for (final s in _localFreelancers) {
       final name = (s.name ?? '').trim();
-      if (name.isNotEmpty &&
-          name.toLowerCase().contains(query.toLowerCase())) {
+      if (name.isNotEmpty && name.toLowerCase().contains(query.toLowerCase())) {
         suggestions.add(name);
       }
     }
@@ -884,13 +902,11 @@ class UnifiedSearchController extends GetxController implements GetxService {
             suggestions.add(name);
           }
         }
-        for (final data in ApiBody.asItemList(
-            map['services'] ?? map['service'],
+        for (final data in ApiBody.asItemList(map['services'] ?? map['service'],
             keys: const ['services', 'service', 'treatments', 'data'])) {
           final item = ApiBody.asObject(data);
-          final name = (item?['service_name'] ?? item?['name'] ?? '')
-              .toString()
-              .trim();
+          final name =
+              (item?['service_name'] ?? item?['name'] ?? '').toString().trim();
           if (name.isNotEmpty &&
               name.toLowerCase().contains(query.toLowerCase())) {
             suggestions.add(name);
@@ -980,8 +996,7 @@ class UnifiedSearchController extends GetxController implements GetxService {
     var apiOk = false;
     try {
       apiOk = response != null &&
-          (ApiBody.isSuccess(response) ||
-              ApiBody.asMap(response.body) != null);
+          (ApiBody.isSuccess(response) || ApiBody.asMap(response.body) != null);
     } catch (_) {
       apiOk = false;
     }
@@ -1009,8 +1024,7 @@ class UnifiedSearchController extends GetxController implements GetxService {
           debugPrint('Skip search freelancer: $e');
         }
       }
-      for (final data in ApiBody.asItemList(
-          map['services'] ?? map['service'],
+      for (final data in ApiBody.asItemList(map['services'] ?? map['service'],
           keys: const ['services', 'service', 'treatments', 'data'])) {
         try {
           final item = ApiBody.asObject(data);
@@ -1027,9 +1041,12 @@ class UnifiedSearchController extends GetxController implements GetxService {
         _individualList.removeWhere((individual) => individual.status == 0);
         _serviceList.removeWhere((service) => service.status == 0);
       }
-      _salonList.removeWhere((s) => !_matchesSelectedGender(s.gender));
-      _individualList.removeWhere((s) => !_matchesSelectedGender(s.gender));
-      _serviceList.removeWhere((s) => !_matchesSelectedGender(s.gender));
+      _salonList
+          .removeWhere((s) => !_matchesSelectedGender(s.gender, s.genders));
+      _individualList
+          .removeWhere((s) => !_matchesSelectedGender(s.gender, s.genders));
+      _serviceList
+          .removeWhere((s) => !_matchesSelectedGender(s.gender, s.genders));
       isEmpty = false.obs;
     } else {
       isEmpty = false.obs;
@@ -1122,8 +1139,10 @@ class UnifiedSearchController extends GetxController implements GetxService {
           debugPrint('Skip search freelancer: $e');
         }
       }
-      _salonList.removeWhere((s) => !_matchesSelectedGender(s.gender));
-      _individualList.removeWhere((s) => !_matchesSelectedGender(s.gender));
+      _salonList
+          .removeWhere((s) => !_matchesSelectedGender(s.gender, s.genders));
+      _individualList
+          .removeWhere((s) => !_matchesSelectedGender(s.gender, s.genders));
       isEmptySearchSalon = _salonList.isEmpty;
       isEmptySearchFreelancer = _individualList.isEmpty;
       isEmpty = false.obs;
@@ -1247,8 +1266,8 @@ class UnifiedSearchController extends GetxController implements GetxService {
             child: Image.asset(
               asset,
               fit: BoxFit.cover,
-              errorBuilder: (_, __, ___) => Icon(fallback,
-                  size: 42, color: Colors.amber),
+              errorBuilder: (_, __, ___) =>
+                  Icon(fallback, size: 42, color: Colors.amber),
             ),
           ),
           const SizedBox(height: 8),
@@ -1389,8 +1408,7 @@ class UnifiedSearchController extends GetxController implements GetxService {
       if (raw is! Map) continue;
       try {
         final map = Map<String, dynamic>.from(raw);
-        final serviceTitle =
-            map['service_name'] ?? map['name'] ?? map['title'];
+        final serviceTitle = map['service_name'] ?? map['name'] ?? map['title'];
         map['uid'] = map['uid'] ?? shopUid;
         map['service_name'] = serviceTitle;
         map['name'] = map['shop_name'] ?? map['salon_name'] ?? shopName;

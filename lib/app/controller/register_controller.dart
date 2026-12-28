@@ -10,6 +10,7 @@ import 'package:salon_user/app/controller/firebase_controller.dart';
 import 'package:salon_user/app/controller/home_controller.dart';
 import 'package:salon_user/app/controller/near_controller.dart';
 import 'package:salon_user/app/controller/tabs_controller.dart';
+import 'package:salon_user/app/helper/post_login_nav.dart';
 import 'package:salon_user/app/helper/router.dart';
 import 'package:salon_user/app/util/constant.dart';
 import 'package:salon_user/app/util/theme.dart';
@@ -472,7 +473,9 @@ class RegisterController extends GetxController implements GetxService {
         Get.delete<CategoriesController>(force: true);
         Get.delete<BookingController>(force: true);
         Get.delete<AccountController>(force: true);
-        Get.offNamed(AppRouter.getChooseLocationRoutes());
+        if (!PostLoginNav.resumeIfLocationKnown()) {
+          Get.offNamed(AppRouter.getChooseLocationRoutes());
+        }
       }
     } else if (response.statusCode == 401) {
       Map<String, dynamic> myMap = Map<String, dynamic>.from(response.body);
@@ -570,7 +573,9 @@ class RegisterController extends GetxController implements GetxService {
         Get.delete<CategoriesController>(force: true);
         Get.delete<BookingController>(force: true);
         Get.delete<AccountController>(force: true);
-        Get.offNamed(AppRouter.getChooseLocationRoutes());
+        if (!PostLoginNav.resumeIfLocationKnown()) {
+          Get.offNamed(AppRouter.getChooseLocationRoutes());
+        }
       }
       debugPrint(modalText);
     } else {
@@ -628,7 +633,9 @@ class RegisterController extends GetxController implements GetxService {
                           Get.delete<CategoriesController>(force: true);
                           Get.delete<BookingController>(force: true);
                           Get.delete<AccountController>(force: true);
-                          Get.offNamed(AppRouter.getChooseLocationRoutes());
+                          if (!PostLoginNav.resumeIfLocationKnown()) {
+                            Get.offNamed(AppRouter.getChooseLocationRoutes());
+                          }
                         },
                         style: ElevatedButton.styleFrom(
                           foregroundColor: ThemeProvider.whiteColor,
@@ -660,7 +667,9 @@ class RegisterController extends GetxController implements GetxService {
                           Get.delete<CategoriesController>(force: true);
                           Get.delete<BookingController>(force: true);
                           Get.delete<AccountController>(force: true);
-                          Get.offNamed(AppRouter.getChooseLocationRoutes());
+                          if (!PostLoginNav.resumeIfLocationKnown()) {
+                            Get.offNamed(AppRouter.getChooseLocationRoutes());
+                          }
                         },
                         style: ElevatedButton.styleFrom(
                           foregroundColor: ThemeProvider.whiteColor,

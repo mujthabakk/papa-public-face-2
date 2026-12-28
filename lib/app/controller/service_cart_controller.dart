@@ -70,6 +70,33 @@ class ServiceCartController extends GetxController implements GetxService {
   late CouponsModel _selectedCoupon = CouponsModel();
   CouponsModel get selectedCoupon => _selectedCoupon;
 
+  /// Who the booking is for, picked in the BOOK NOW popup:
+  /// 0 Kids, 1 Gents, 2 Women, 3 Family. Null until chosen.
+  int? bookingFor;
+
+  void setBookingFor(int? code) {
+    bookingFor = code;
+    update();
+  }
+
+  /// Groups the current cart can be booked for. A service marked Kids (0),
+  /// Gents (1) or Women (2) allows only that group; Family (3) or no gender
+  /// allows everyone. The cart allows what every service allows.
+  Set<int> get allowedBookingFor {
+    const all = {0, 1, 2, 3};
+    var allowed = {...all};
+    for (final s in savedInCart.services ?? const []) {
+      final g = s.gender;
+      if (g == null || g == 3 || !all.contains(g)) continue;
+      allowed = allowed.intersection({g});
+    }
+    return allowed;
+  }
+
+  /// True when a group is chosen and every service in the cart allows it.
+  bool get bookingForValid =>
+      bookingFor != null && allowedBookingFor.contains(bookingFor);
+
   int _shippingMethod = AppConstants.defaultShippingMethod;
   int get shippingMethod => _shippingMethod;
 
@@ -250,8 +277,8 @@ class ServiceCartController extends GetxController implements GetxService {
     _serviceChargeAmount = _totalPrice * (_serviceCharge / 100);
     _serviceChargeAmount = _serviceChargeAmount.toPrecision(2);
 
-    _grandTotal = double.parse(
-        (totalPrice + _serviceChargeAmount).toStringAsFixed(2));
+    _grandTotal =
+        double.parse((totalPrice + _serviceChargeAmount).toStringAsFixed(2));
     _payAmount = double.parse(_grandTotal.toStringAsFixed(2));
     update();
   }

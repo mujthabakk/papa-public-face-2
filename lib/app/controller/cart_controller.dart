@@ -95,7 +95,7 @@ class CartController extends GetxController implements GetxService {
       Get.toNamed(AppRouter.getProductPayment());
     } else {
       Get.delete<LoginController>(force: true);
-      AppRouter.openLogin();
+      AppRouter.openLogin(thenOpen: [AppRouter.getProductPayment()]);
     }
   }
 

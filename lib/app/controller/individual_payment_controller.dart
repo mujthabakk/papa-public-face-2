@@ -120,6 +120,10 @@ class IndividualPaymentController extends GetxController
     final cartCoupon = Get.find<ServiceCartController>().selectedCoupon;
     if ((cartCoupon.code ?? '').isNotEmpty || (cartCoupon.id ?? 0) > 0) {
       onSaveCoupon(cartCoupon, ask: false);
+    } else {
+      // Price the bill right away. Before, it was only priced after an
+      // address + distance loaded, so with no address the total stayed 0.
+      calculateAllCharge();
     }
 
     _razorpay = Razorpay();
@@ -413,7 +417,11 @@ class IndividualPaymentController extends GetxController
       walletAmount: useWallet ? walletDiscount : 0,
     );
 
-    if (result.success && result.data != null) {
+    final apiZero = result.success &&
+        result.data != null &&
+        result.data!.grandTotal <= 0 &&
+        cart.totalPrice - (useWallet ? walletDiscount : discount) > 0;
+    if (result.success && result.data != null && !apiZero) {
       final data = result.data!;
       taxAmount = data.serviceTax;
       taxableValue = data.taxableValue;
@@ -835,7 +843,10 @@ class IndividualPaymentController extends GetxController
     }
     final map = ApiBody.asMap(response.body);
     if (map == null || map['success'] != true) {
-      showToast('Unable to create booking.');
+      showToast(ApiBody.message(response) ?? 'Unable to create booking.');
+      await getMyWalletAmount();
+      calculateAllCharge();
+      update();
       return null;
     }
     final data = ApiBody.asObject(map['data']);
@@ -967,6 +978,15 @@ class IndividualPaymentController extends GetxController
     if (response.statusCode == 200) {
       debugPrint('Order Create Success: ${response.bodyString}');
       final map = ApiBody.asMap(response.body);
+      if (map?['success'] == false) {
+        // e.g. "Your wallet balance is not enough..." (Spin & Win credit reset
+        // or old balance on screen): show the server text and reload wallet.
+        showToast(ApiBody.message(response) ?? 'Unable to place the order.');
+        await getMyWalletAmount();
+        calculateAllCharge();
+        update();
+        return;
+      }
       if (map?['payment_pending'] == true) {
         showToast('Payment is still pending.');
         return;

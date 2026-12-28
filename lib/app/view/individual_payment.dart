@@ -557,6 +557,7 @@ import 'package:salon_user/app/controller/service_cart_controller.dart';
 import 'package:salon_user/app/env.dart';
 import 'package:salon_user/app/helper/tax_availability.dart';
 import 'package:salon_user/app/util/theme.dart';
+import 'package:salon_user/app/view/widgets/booking_for_dialog.dart';
 import 'package:salon_user/app/view/widgets/elite_ui.dart';
 import 'package:skeletons/skeletons.dart';
 
@@ -911,6 +912,9 @@ class _IndividualPaymentScreenState extends State<IndividualPaymentScreen> {
   }
 
   Widget _buildBillDetailsCard(IndividualPaymentController value) {
+    final cart = Get.find<ServiceCartController>();
+    String money(double v) =>
+        elitePrice(value.currencySide, value.currencySymbol, v);
     return Container(
       decoration: BoxDecoration(
         color: cardBackground,
@@ -923,76 +927,112 @@ class _IndividualPaymentScreenState extends State<IndividualPaymentScreen> {
           ),
         ],
       ),
-      child: Theme(
-        data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
-        child: ExpansionTile(
-          initiallyExpanded: false,
-          tilePadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-          childrenPadding:
-              const EdgeInsets.only(left: 20, right: 20, bottom: 20),
-          title: _buildBillRow(
-            'Total Amount'.tr,
-            elitePrice(value.currencySide, value.currencySymbol, value.grandTotal),
-            false,
-            isTotal: true,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _buildBookingForRow(),
+          Container(
+            height: 1,
+            margin: const EdgeInsets.symmetric(horizontal: 20),
+            color: borderLight,
           ),
-          subtitle: value.cashbackPercent > 0
-              ? EliteCashbackHint(
-                  percentage: value.cashbackPercent,
-                  previewAmount: value.cashbackPreview,
-                  currencySide: value.currencySide,
-                  currencySymbol: value.currencySymbol,
-                  padding: const EdgeInsets.only(top: 8, bottom: 4),
-                )
-              : null,
-          children: [
-            Container(
-              height: 1,
-              decoration: const BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [borderLight, borderMedium],
+          // Full bill, always visible (was a collapsed ExpansionTile).
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _buildBillRow(
+                    'Service Total'.tr, money(cart.totalPrice), false),
+                if (value.discount > 0) ...[
+                  const SizedBox(height: 12),
+                  _buildBillRow(
+                      'Service Discount'.tr, '-${money(value.discount)}', true,
+                      isDiscount: true),
+                ],
+                if (value.isWalletChecked && value.walletDiscount > 0) ...[
+                  const SizedBox(height: 12),
+                  _buildBillRow('Wallet Discount'.tr,
+                      '-${money(value.walletDiscount)}', true,
+                      isDiscount: true),
+                ],
+                const SizedBox(height: 12),
+                _buildBillRow(
+                    'Distance Charge'.tr, money(value.deliveryPrice), false),
+                if (TaxAvailability.showTax && value.taxAmount > 0) ...[
+                  const SizedBox(height: 12),
+                  Text(
+                    'Taxable: ${money(value.taxableValue)} | ${cart.taxTypeLabel}: ${money(value.taxAmount)}',
+                    style: const TextStyle(fontSize: 12, color: textSecondary),
+                  ),
+                ],
+                const SizedBox(height: 14),
+                Container(
+                  height: 1,
+                  decoration: const BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: [borderLight, borderMedium],
+                    ),
+                  ),
                 ),
+                const SizedBox(height: 14),
+                _buildBillRow('Total Amount'.tr, money(value.grandTotal), false,
+                    isTotal: true),
+                if (value.cashbackPercent > 0)
+                  EliteCashbackHint(
+                    percentage: value.cashbackPercent,
+                    previewAmount: value.cashbackPreview,
+                    currencySide: value.currencySide,
+                    currencySymbol: value.currencySymbol,
+                    padding: const EdgeInsets.only(top: 8),
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// "Booking For" row inside the bill card: who the service is for.
+  Widget _buildBookingForRow() {
+    final cart = Get.find<ServiceCartController>();
+    final label = cart.bookingForValid ? bookingForLabel(cart.bookingFor) : '';
+    return InkWell(
+      borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
+      onTap: () async {
+        await askBookingFor();
+        if (mounted) setState(() {});
+      },
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 16, 20, 14),
+        child: Row(
+          children: [
+            const Icon(Icons.person_outline, color: primary, size: 20),
+            const SizedBox(width: 10),
+            Text(
+              'Booking For'.tr,
+              style: const TextStyle(fontSize: 15, color: textSecondary),
+            ),
+            const Spacer(),
+            Text(
+              label.isEmpty ? 'Select'.tr : label,
+              style: TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.w600,
+                color: label.isEmpty ? error : textPrimary,
               ),
             ),
-            const SizedBox(height: 16),
-            _buildBillRow(
-              'Service Total'.tr,
-              elitePrice(value.currencySide, value.currencySymbol,
-                  Get.find<ServiceCartController>().totalPrice),
-              false,
+            const SizedBox(width: 10),
+            Text(
+              (label.isEmpty ? 'SELECT' : 'CHANGE').tr,
+              style: const TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+                color: primary,
+                letterSpacing: 0.8,
+              ),
             ),
-            const SizedBox(height: 12),
-            if (value.discount > 0) ...[
-              _buildBillRow(
-                'Service Discount'.tr,
-                '-${elitePrice(value.currencySide, value.currencySymbol, value.discount)}',
-                true,
-                isDiscount: true,
-              ),
-              const SizedBox(height: 12),
-            ],
-            if (value.isWalletChecked && value.walletDiscount > 0) ...[
-              _buildBillRow(
-                'Wallet Discount'.tr,
-                '-${elitePrice(value.currencySide, value.currencySymbol, value.walletDiscount)}',
-                true,
-                isDiscount: true,
-              ),
-              const SizedBox(height: 12),
-            ],
-            _buildBillRow(
-              'Distance Charge'.tr,
-              elitePrice(value.currencySide, value.currencySymbol,
-                  value.deliveryPrice),
-              false,
-            ),
-            if (TaxAvailability.showTax && value.taxAmount > 0) ...[
-              const SizedBox(height: 12),
-              Text(
-                'Taxable: ${elitePrice(value.currencySide, value.currencySymbol, value.taxableValue)} | ${Get.find<ServiceCartController>().taxTypeLabel}: ${elitePrice(value.currencySide, value.currencySymbol, value.taxAmount)}',
-                style: const TextStyle(fontSize: 12, color: textSecondary),
-              ),
-            ],
           ],
         ),
       ),
@@ -1156,7 +1196,13 @@ class _IndividualPaymentScreenState extends State<IndividualPaymentScreen> {
     return Material(
       color: Colors.transparent,
       child: InkWell(
-        onTap: () {
+        onTap: () async {
+          // Every booking must say who it is for (Gents/Women/Kids/Family).
+          if (!Get.find<ServiceCartController>().bookingForValid &&
+              await askBookingFor(confirm: true) == null) {
+            return;
+          }
+          if (mounted) setState(() {});
           value.onPayment();
         },
         borderRadius: BorderRadius.circular(16),

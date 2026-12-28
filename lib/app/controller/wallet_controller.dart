@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 import 'package:jiffy/jiffy.dart';
 import 'package:salon_user/app/backend/api/api_response.dart';
 import 'package:salon_user/app/backend/api/handler.dart';
+import 'package:salon_user/app/backend/models/spinner_model.dart';
 import 'package:salon_user/app/backend/models/wallet_model.dart';
 import 'package:salon_user/app/backend/parse/wallet_parse.dart';
 import 'package:salon_user/app/util/constant.dart';
@@ -18,6 +19,9 @@ class WalletController extends GetxController implements GetxService {
   String currencySymbol = AppConstants.defaultCurrencySymbol;
 
   double amount = 0.0;
+
+  /// Spin & Win monthly credit (top-level `spin_credit`, can be null).
+  SpinCredit? spinCredit;
   WalletController({required this.parser});
 
   @override
@@ -35,6 +39,7 @@ class WalletController extends GetxController implements GetxService {
       Map<String, dynamic> myMap = Map<String, dynamic>.from(response.body);
       var transactions = myMap['transactions'];
       dynamic user = myMap['data'];
+      spinCredit = SpinCredit.fromJson(myMap['spin_credit']);
       if (user is Map && user['balance'] != null) {
         amount = double.tryParse(user['balance'].toString()) ?? amount;
       }
@@ -62,6 +67,9 @@ class WalletController extends GetxController implements GetxService {
       if (response.statusCode != 200) return;
       final map = ApiBody.asMap(response.body);
       final data = map?['data'];
+      if (map != null && map.containsKey('spin_credit')) {
+        spinCredit = SpinCredit.fromJson(map['spin_credit']);
+      }
       if (data is Map && data['balance'] != null) {
         amount = double.tryParse(data['balance'].toString()) ?? amount;
       }

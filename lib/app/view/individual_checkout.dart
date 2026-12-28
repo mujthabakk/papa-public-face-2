@@ -487,6 +487,7 @@
 // }
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:salon_user/app/view/widgets/booking_for_dialog.dart';
 import 'package:salon_user/app/controller/individual_checkout_controller.dart';
 import 'package:salon_user/app/controller/service_cart_controller.dart';
 import 'package:salon_user/app/env.dart';
@@ -576,6 +577,8 @@ class _IndividualCheckoutScreenState extends State<IndividualCheckoutScreen> {
                   _buildPackagesList(value),
                   const SizedBox(height: 24),
                 ],
+
+                BookingForTile(onChanged: () => setState(() {})),
 
                 // Bill Summary Section
                 _buildSectionTitle('Bill Details'.tr, Icons.receipt_long),
@@ -1119,7 +1122,10 @@ class _IndividualCheckoutScreenState extends State<IndividualCheckoutScreen> {
           child: Material(
             color: Colors.transparent,
             child: InkWell(
-              onTap: () => value.onSlot(),
+              onTap: () async {
+                if (await askBookingFor(confirm: true) == null) return;
+                value.onSlot();
+              },
               borderRadius: BorderRadius.circular(16),
               child: Container(
                 height: 56,

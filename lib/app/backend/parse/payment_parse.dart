@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:salon_user/app/controller/service_cart_controller.dart';
 import 'package:salon_user/app/backend/api/api.dart';
 import 'package:salon_user/app/backend/api/api_response.dart';
 import 'package:salon_user/app/backend/models/checkout_payment_model.dart';
@@ -40,6 +41,11 @@ class PaymentParser {
   }
 
   Future<Response> createAppoinments(var body) async {
+    // Who the booking is for (0 Kids, 1 Gents, 2 Women, 3 Family).
+    if (body is Map && Get.isRegistered<ServiceCartController>()) {
+      final bookingFor = Get.find<ServiceCartController>().bookingFor;
+      if (bookingFor != null) body['booking_for'] = bookingFor;
+    }
     return await apiService.postPrivate(AppConstants.createAppointments, body,
         sharedPreferencesManager.getString('token') ?? '');
   }
@@ -398,8 +404,7 @@ class PaymentParser {
       getToken(),
     );
     final map = ApiBody.asMap(response.body);
-    if (map == null ||
-        (map['success'] != true && response.statusCode != 200)) {
+    if (map == null || (map['success'] != true && response.statusCode != 200)) {
       final legacy = await apiService.postPrivate(
         AppConstants.paymentsVerifyPayment,
         body,

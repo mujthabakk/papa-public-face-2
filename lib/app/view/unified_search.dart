@@ -31,16 +31,20 @@ class _UnifiedSearchScreenState extends State<UnifiedSearchScreen> {
     return '${Environments.imageURL}$path';
   }
 
+  /// Empty when the API sent no gender, so the card hides it instead of
+  /// guessing "Male" or "Kid".
   String _genderLabel(int? gender) {
     switch (gender) {
       case 0:
         return 'Kid';
+      case 1:
+        return 'Male';
       case 2:
         return 'Female';
       case 3:
         return 'Family';
       default:
-        return 'Male';
+        return '';
     }
   }
 
@@ -138,8 +142,7 @@ class _UnifiedSearchScreenState extends State<UnifiedSearchScreen> {
                       decoration: InputDecoration(
                         prefixIcon: const Icon(Icons.search,
                             color: ThemeProvider.gold, size: 18),
-                        hintText:
-                            'Search shops, services, products...'.tr,
+                        hintText: 'Search shops, services, products...'.tr,
                         hintStyle: ThemeProvider.sans(
                             size: 13, color: ThemeProvider.greyColor),
                         filled: true,
@@ -242,6 +245,7 @@ class _UnifiedSearchScreenState extends State<UnifiedSearchScreen> {
                                 distance: s.distance,
                                 duration: s.duration,
                                 gender: s.gender,
+                                genders: s.genders,
                                 rating: s.rating,
                                 reviews: s.reviewCount ?? s.totalRating,
                                 price: s.price,
@@ -255,8 +259,8 @@ class _UnifiedSearchScreenState extends State<UnifiedSearchScreen> {
                   : value.tabID.value == 1
                       ? _resultList(
                           banners: value.searchValue.trim().isEmpty
-                          ? const <dynamic>[]
-                          : value.bannerList,
+                              ? const <dynamic>[]
+                              : value.bannerList,
                           searched: value.browsingCatalog || value.hasSearched,
                           empty: value.filteredIndividualList.isEmpty,
                           children: value.filteredIndividualList
@@ -268,74 +272,77 @@ class _UnifiedSearchScreenState extends State<UnifiedSearchScreen> {
                                     distance: s.distance,
                                     duration: s.duration,
                                     gender: s.gender,
+                                    genders: s.genders,
                                     rating: s.rating,
                                     reviews: s.reviewCount ?? s.totalRating,
                                     price: s.price,
                                     offer: s.off,
                                     discount: s.discount,
-                                    onTap: () =>
-                                        value.onSpecialist(s.uid ?? 0),
+                                    onTap: () => value.onSpecialist(s.uid ?? 0),
                                   ))
                               .toList(),
                           onBanner: value.onBanner,
                         )
                       : value.tabID.value == 2
-                      ? _resultList(
-                          banners: value.searchValue.trim().isEmpty
-                          ? const <dynamic>[]
-                          : value.bannerList,
-                          searched: value.browsingCatalog || value.hasSearched,
-                          empty: value.filteredServiceList.isEmpty,
-                          children: value.filteredServiceList
-                              .map((s) => _resultCard(
-                                    cover: s.cover,
-                                    title: (s.serviceName ?? '').isNotEmpty &&
-                                            s.serviceName != 'Unknown Service'
-                                        ? s.serviceName!
-                                        : (s.name ?? ''),
-                                    subtitle: (s.name ?? '').isNotEmpty
-                                        ? s.name!
-                                        : 'Service'.tr,
-                                    address: s.address,
-                                    distance: s.distance,
-                                    duration: s.duration,
-                                    gender: s.gender,
-                                    rating: s.rating,
-                                    reviews: s.reviewCount ?? s.totalRating,
-                                    price: s.price,
-                                    offer: s.off,
-                                    discount: s.discount,
-                                    onTap: () => value.onServiceResult(s),
-                                  ))
-                              .toList(),
-                          onBanner: value.onBanner,
-                        )
-                      : _resultList(
-                          banners: value.searchValue.trim().isEmpty
-                          ? const <dynamic>[]
-                          : value.bannerList,
-                          searched: value.hasSearched,
-                          empty: value.filteredProductList.isEmpty,
-                          children: value.filteredProductList
-                              .map((p) => _resultCard(
-                                    cover: p.cover,
-                                    title: p.name ?? '',
-                                    subtitle: 'Product'.tr,
-                                    address: null,
-                                    distance: null,
-                                    duration: null,
-                                    gender: null,
-                                    rating: p.rating,
-                                    reviews: p.totalRating,
-                                    price: p.originalPrice,
-                                    offer: p.unitPayPrice,
-                                    discount: p.discount,
-                                    onTap: () =>
-                                        value.onProduct(p.id ?? 0),
-                                  ))
-                              .toList(),
-                          onBanner: value.onBanner,
-                        ),
+                          ? _resultList(
+                              banners: value.searchValue.trim().isEmpty
+                                  ? const <dynamic>[]
+                                  : value.bannerList,
+                              searched:
+                                  value.browsingCatalog || value.hasSearched,
+                              empty: value.filteredServiceList.isEmpty,
+                              children: value.filteredServiceList
+                                  .map((s) => _resultCard(
+                                        cover: s.cover,
+                                        title:
+                                            (s.serviceName ?? '').isNotEmpty &&
+                                                    s.serviceName !=
+                                                        'Unknown Service'
+                                                ? s.serviceName!
+                                                : (s.name ?? ''),
+                                        subtitle: (s.name ?? '').isNotEmpty
+                                            ? s.name!
+                                            : 'Service'.tr,
+                                        address: s.address,
+                                        distance: s.distance,
+                                        duration: s.duration,
+                                        gender: s.gender,
+                                        genders: s.genders,
+                                        rating: s.rating,
+                                        reviews: s.reviewCount ?? s.totalRating,
+                                        price: s.price,
+                                        offer: s.off,
+                                        discount: s.discount,
+                                        onTap: () => value.onServiceResult(s),
+                                      ))
+                                  .toList(),
+                              onBanner: value.onBanner,
+                            )
+                          : _resultList(
+                              banners: value.searchValue.trim().isEmpty
+                                  ? const <dynamic>[]
+                                  : value.bannerList,
+                              searched: value.hasSearched,
+                              empty: value.filteredProductList.isEmpty,
+                              children: value.filteredProductList
+                                  .map((p) => _resultCard(
+                                        cover: p.cover,
+                                        title: p.name ?? '',
+                                        subtitle: 'Product'.tr,
+                                        address: null,
+                                        distance: null,
+                                        duration: null,
+                                        gender: null,
+                                        rating: p.rating,
+                                        reviews: p.totalRating,
+                                        price: p.originalPrice,
+                                        offer: p.unitPayPrice,
+                                        discount: p.discount,
+                                        onTap: () => value.onProduct(p.id ?? 0),
+                                      ))
+                                  .toList(),
+                              onBanner: value.onBanner,
+                            ),
         ),
       ],
     );
@@ -455,6 +462,7 @@ class _UnifiedSearchScreenState extends State<UnifiedSearchScreen> {
     required double? distance,
     required int? duration,
     required int? gender,
+    List<int> genders = const [],
     required double? rating,
     required int? reviews,
     required double? price,
@@ -464,6 +472,9 @@ class _UnifiedSearchScreenState extends State<UnifiedSearchScreen> {
   }) {
     final original = price ?? 0;
     final sell = (offer != null && offer > 0) ? offer : original;
+    final genderText = genders.isNotEmpty
+        ? genders.map(_genderLabel).where((g) => g.isNotEmpty).join(' · ')
+        : _genderLabel(gender);
     return GestureDetector(
       onTap: onTap,
       child: Container(
@@ -503,52 +514,63 @@ class _UnifiedSearchScreenState extends State<UnifiedSearchScreen> {
                       overflow: TextOverflow.ellipsis,
                       style: ThemeProvider.sans(
                           size: 12, color: ThemeProvider.gold)),
-                  const SizedBox(height: 4),
-                  Row(
-                    children: [
-                      const Icon(Icons.location_on,
-                          size: 13, color: ThemeProvider.gold),
-                      const SizedBox(width: 2),
-                      Text(
-                        '${(distance ?? 0).toStringAsFixed(1)} ${'km away'.tr}',
-                        style: ThemeProvider.sans(
-                            size: 11, color: ThemeProvider.greyColor),
-                      ),
-                      const SizedBox(width: 6),
-                      Expanded(
-                        child: Text(
-                          address ?? '',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: ThemeProvider.sans(
-                              size: 11, color: ThemeProvider.greyColor),
+                  if (distance != null || (address ?? '').isNotEmpty) ...[
+                    const SizedBox(height: 4),
+                    Row(
+                      children: [
+                        const Icon(Icons.location_on,
+                            size: 13, color: ThemeProvider.gold),
+                        const SizedBox(width: 2),
+                        if (distance != null) ...[
+                          Text(
+                            '${distance.toStringAsFixed(1)} ${'km away'.tr}',
+                            style: ThemeProvider.sans(
+                                size: 11, color: ThemeProvider.greyColor),
+                          ),
+                          const SizedBox(width: 6),
+                        ],
+                        Expanded(
+                          child: Text(
+                            address ?? '',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: ThemeProvider.sans(
+                                size: 11, color: ThemeProvider.greyColor),
+                          ),
                         ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 4),
+                      ],
+                    ),
+                  ],
+                  if ((duration ?? 0) > 0 || genderText.isNotEmpty) ...[
+                    const SizedBox(height: 4),
+                    Row(
+                      children: [
+                        if ((duration ?? 0) > 0) ...[
+                          const Icon(Icons.timer_outlined,
+                              size: 13, color: Colors.white70),
+                          Text(
+                            ' $duration min',
+                            style: ThemeProvider.sans(
+                                size: 11, color: Colors.white70),
+                          ),
+                          const SizedBox(width: 10),
+                        ],
+                        if (genderText.isNotEmpty) ...[
+                          const Icon(Icons.person_outline,
+                              size: 13, color: Colors.white70),
+                          Text(
+                            ' $genderText',
+                            style: ThemeProvider.sans(
+                                size: 11, color: Colors.white70),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ],
                   Row(
                     children: [
-                      const Icon(Icons.timer_outlined,
-                          size: 13, color: Colors.white70),
-                      Text(
-                        ' ${duration ?? 0} min',
-                        style: ThemeProvider.sans(
-                            size: 11, color: Colors.white70),
-                      ),
-                      const SizedBox(width: 10),
-                      const Icon(Icons.person_outline,
-                          size: 13, color: Colors.white70),
-                      Text(
-                        ' ${_genderLabel(gender)}',
-                        style: ThemeProvider.sans(
-                            size: 11, color: Colors.white70),
-                      ),
-                    ],
-                  ),
-                  Row(
-                    children: [
-                      const Icon(Icons.star, color: ThemeProvider.gold, size: 14),
+                      const Icon(Icons.star,
+                          color: ThemeProvider.gold, size: 14),
                       const SizedBox(width: 4),
                       Text(
                         '${(rating ?? 0).toStringAsFixed(1)}  ${reviews ?? 0} Reviews',
@@ -592,11 +614,13 @@ class _UnifiedSearchScreenState extends State<UnifiedSearchScreen> {
                               color: Colors.white,
                             ),
                           ),
-                        Text('Free cancellation'.tr,
+                        Text(
+                          'Free cancellation'.tr,
                           style: ThemeProvider.sans(
                               size: 10, color: ThemeProvider.greenColor),
                         ),
-                        Text('No payment needed, Pay at shop'.tr,
+                        Text(
+                          'No payment needed, Pay at shop'.tr,
                           textAlign: TextAlign.right,
                           style: ThemeProvider.sans(
                             size: 10,
@@ -749,8 +773,7 @@ class _UnifiedSearchScreenState extends State<UnifiedSearchScreen> {
               const SizedBox(height: 4),
               Text(
                 '${(s.distance ?? 0).toStringAsFixed(1)} ${'km away'.tr}',
-                style: ThemeProvider.sans(
-                    size: 11, color: ThemeProvider.gold),
+                style: ThemeProvider.sans(size: 11, color: ThemeProvider.gold),
               ),
             ],
             const SizedBox(height: 10),

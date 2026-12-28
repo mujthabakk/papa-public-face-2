@@ -12,6 +12,7 @@ import 'package:salon_user/app/controller/near_controller.dart';
 import 'package:salon_user/app/controller/payment_socket_controller.dart';
 import 'package:salon_user/app/controller/splash_controller.dart';
 import 'package:salon_user/app/controller/tabs_controller.dart';
+import 'package:salon_user/app/helper/post_login_nav.dart';
 import 'package:salon_user/app/helper/router.dart';
 import 'package:salon_user/app/util/constant.dart';
 import 'package:salon_user/app/util/theme.dart';
@@ -110,7 +111,8 @@ class LoginController extends GetxController implements GetxService {
           myMap['user']['email'].toString(),
           myMap['user']['mobile'].toString(),
         );
-        parser.savePlanFromUser(Map<String, dynamic>.from(myMap['user'] as Map));
+        parser
+            .savePlanFromUser(Map<String, dynamic>.from(myMap['user'] as Map));
         var updateParam = {
           "id": myMap['user']['id'].toString(),
           'fcm_token': parser.getFcmToken(),
@@ -148,7 +150,6 @@ class LoginController extends GetxController implements GetxService {
     }
   }
 
-  
   /// Switch app language from profile preferred_language (en/ar/hi...).
   Future<void> _applyPreferredLanguage({
     required Map<String, dynamic> user,
@@ -177,14 +178,15 @@ class LoginController extends GetxController implements GetxService {
   }
 
   void onNavigate() {
-
     Get.delete<TabsController>(force: true);
     Get.delete<HomeController>(force: true);
     Get.delete<NearController>(force: true);
     Get.delete<CategoriesController>(force: true);
     Get.delete<BookingController>(force: true);
     Get.delete<AccountController>(force: true);
-    Get.offAndToNamed(AppRouter.getChooseLocationRoutes());
+    if (!PostLoginNav.resumeIfLocationKnown()) {
+      Get.offAndToNamed(AppRouter.getChooseLocationRoutes());
+    }
     // Keep customer payment socket open after login (uid handshake).
     Future.microtask(() {
       if (Get.isRegistered<PaymentSocketController>()) {
@@ -247,7 +249,8 @@ class LoginController extends GetxController implements GetxService {
           myMap['user']['email'].toString(),
           myMap['user']['mobile'].toString(),
         );
-        parser.savePlanFromUser(Map<String, dynamic>.from(myMap['user'] as Map));
+        parser
+            .savePlanFromUser(Map<String, dynamic>.from(myMap['user'] as Map));
         var updateParam = {
           "id": myMap['user']['id'].toString(),
           'fcm_token': parser.getFcmToken(),
@@ -601,7 +604,8 @@ class LoginController extends GetxController implements GetxService {
           myMap['user']['email'].toString(),
           myMap['user']['mobile'].toString(),
         );
-        parser.savePlanFromUser(Map<String, dynamic>.from(myMap['user'] as Map));
+        parser
+            .savePlanFromUser(Map<String, dynamic>.from(myMap['user'] as Map));
         var updateParam = {
           "id": myMap['user']['id'].toString(),
           'fcm_token': parser.getFcmToken(),

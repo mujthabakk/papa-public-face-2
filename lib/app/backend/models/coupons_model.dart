@@ -23,6 +23,25 @@ List<int> parseIdList(dynamic raw) {
   return ids;
 }
 
+/// Ids from a list (`[1, 2]` or `[{id: 1}]`) or a comma string (`"1,2"`).
+List<int> _offerIds(dynamic raw) {
+  if (raw is String) {
+    return raw
+        .split(',')
+        .map((e) => int.tryParse(e.trim()) ?? 0)
+        .where((id) => id > 0)
+        .toList();
+  }
+  if (raw is! List) return [];
+  final ids = <int>[];
+  for (final item in raw) {
+    final value = item is Map ? (item['id'] ?? item['service_id']) : item;
+    final id = int.tryParse('$value') ?? 0;
+    if (id > 0) ids.add(id);
+  }
+  return ids;
+}
+
 class OfferPartnerModel {
   int? id;
   String? firstName;
@@ -35,6 +54,10 @@ class OfferPartnerModel {
   String? lat;
   String? lng;
 
+  /// Services this partner joined the campaign with. Empty when the
+  /// backend doesn't send it.
+  List<int> serviceIds;
+
   OfferPartnerModel({
     this.id,
     this.firstName,
@@ -46,6 +69,7 @@ class OfferPartnerModel {
     this.address,
     this.lat,
     this.lng,
+    this.serviceIds = const [],
   });
 
   factory OfferPartnerModel.fromJson(dynamic json) {
@@ -63,13 +87,15 @@ class OfferPartnerModel {
       type: _offerString(map['type']),
       cover: _offerString(map['cover']) ?? _offerString(map['image']),
       image: _offerString(map['image']) ?? _offerString(map['cover']),
-      address: _offerString(map['address']) ?? _offerString(location['address']),
+      address:
+          _offerString(map['address']) ?? _offerString(location['address']),
       lat: _offerString(map['lat']) ??
           _offerString(location['lat']) ??
           _offerString(location['latitude']),
       lng: _offerString(map['lng']) ??
           _offerString(location['lng']) ??
           _offerString(location['longitude']),
+      serviceIds: _offerIds(map['service_ids'] ?? map['services']),
     );
   }
 

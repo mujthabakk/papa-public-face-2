@@ -866,6 +866,9 @@ class PaymentController extends GetxController implements GetxService {
     final map = ApiBody.asMap(response.body);
     if (map == null || map['success'] != true) {
       showToast(ApiBody.message(response) ?? 'Unable to create booking.');
+      await getMyWalletAmount();
+      calculateAllCharge();
+      update();
       return null;
     }
 
@@ -1037,6 +1040,15 @@ class PaymentController extends GetxController implements GetxService {
     if (response.statusCode == 200) {
       debugPrint('Order Create Success: ${response.bodyString}');
       final map = ApiBody.asMap(response.body);
+      if (map?['success'] == false) {
+        // e.g. "Your wallet balance is not enough..." (Spin & Win credit reset
+        // or old balance on screen): show the server text and reload wallet.
+        showToast(ApiBody.message(response) ?? 'Unable to place the order.');
+        await getMyWalletAmount();
+        calculateAllCharge();
+        update();
+        return;
+      }
       if (map?['payment_pending'] == true) {
         showToast('Payment is still pending.');
         return;

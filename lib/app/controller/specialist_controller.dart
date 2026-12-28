@@ -318,11 +318,13 @@ class SpecialistController extends GetxController
         _packagesList.add(packages);
       });
       _packagesList.removeWhere((packages) => packages.status == 0);
+      _limitToOfferServices();
 
       debugPrint(packagesList.length.toString());
 
       update();
       unawaited(_mergePartnerOffers().then((_) {
+        _limitToOfferServices();
         _applyOfferServiceSelection();
         update();
       }));
@@ -410,6 +412,22 @@ class SpecialistController extends GetxController
         (offer.cover ?? '').trim().isNotEmpty) {
       existing.cover = offer.cover;
     }
+  }
+
+  /// Opened from an offer: keep only that offer's services and hide the
+  /// rest (other services, packages, other timed offers). Leaves the page
+  /// untouched if none of the offer's ids match, so it never goes blank.
+  void _limitToOfferServices() {
+    if (offerServiceIds.isEmpty) return;
+    final byListing = _servicesList.any((s) => offerServiceIds.contains(s.id));
+    bool inOffer(ServicesModel s) => byListing
+        ? offerServiceIds.contains(s.id)
+        : offerServiceIds.contains(s.serviceId);
+    if (!_servicesList.any(inOffer)) return;
+    _servicesList.removeWhere((s) => !inOffer(s));
+    _packagesList = [];
+    final cateIds = _servicesList.map((s) => s.serviceId).toSet();
+    _categoriesList.removeWhere((c) => !cateIds.contains(c.id));
   }
 
   void _applyOfferServiceSelection() {
