@@ -22,8 +22,10 @@ class AccountParser {
   }
 
   Future<Response> onDelete() async {
-    var response = await apiService.postPublic(AppConstants.getDelete,
-        {"uid": sharedPreferencesManager.getString('uid')});
+    var response = await apiService.postPrivate(
+        AppConstants.getDelete,
+        {"uid": sharedPreferencesManager.getString('uid')},
+        sharedPreferencesManager.getString('token') ?? '');
     return response;
   }
 

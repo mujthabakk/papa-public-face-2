@@ -11,6 +11,7 @@ import 'package:salon_user/app/controller/services_controller.dart';
 import 'package:salon_user/app/controller/specialist_controller.dart';
 import 'package:salon_user/app/helper/router.dart';
 import 'package:salon_user/app/util/constant.dart';
+import 'package:salon_user/app/util/toast.dart';
 import 'package:salon_user/app/util/theme.dart';
 import 'package:salon_user/app/view/widgets/elite_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -40,7 +41,6 @@ class ProductOrderDetailController extends GetxController
   String firstName = '';
   String lastName = '';
 
-  String invoiceURL = '';
 
   String currencySide = AppConstants.defaultCurrencySide;
   String currencySymbol = AppConstants.defaultCurrencySymbol;
@@ -68,8 +68,6 @@ class ProductOrderDetailController extends GetxController
     orderId = int.parse(Get.arguments[0].toString());
     // orderId = 18;
     debugPrint('order id --> $orderId');
-    invoiceURL =
-        '${parser.apiService.appBaseUrl}${AppConstants.getProductOrderReceipt}$orderId&token=${parser.getToken()}';
     getAppointmentDetails();
   }
 
@@ -672,7 +670,12 @@ class ProductOrderDetailController extends GetxController
   }
 
   Future<void> launchInBrowser() async {
-    var url = Uri.parse(invoiceURL);
+    final link = await parser.getReceiptLink(orderId);
+    if (link == null) {
+      showToast('Something went wrong'.tr);
+      return;
+    }
+    final url = Uri.parse(link);
     if (!await launchUrl(
       url,
       mode: LaunchMode.externalApplication,

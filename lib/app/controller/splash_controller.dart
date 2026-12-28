@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:salon_user/app/backend/api/handler.dart';
@@ -35,10 +36,26 @@ class SplashController extends GetxController implements GetxService {
   Future<void> _saveFcmToken() async {
     try {
       if (Firebase.apps.isEmpty) return;
-      final token = await FirebaseMessaging.instance.getToken();
+      final messaging = FirebaseMessaging.instance;
+      messaging.onTokenRefresh.listen(
+        (token) => unawaited(parser.saveDeviceToken(token)),
+        onError: (Object e) => debugPrint('FCM token refresh failed: $e'),
+      );
+      // On the web the browser only allows this question after a tap.
+      if (!kIsWeb) {
+        // iOS and Android 13+ show nothing until the user allows it.
+        await messaging.requestPermission();
+      }
+      if (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS) {
+        // iOS: getToken() fails until Apple has given the phone its own token.
+        for (var i = 0; i < 10; i++) {
+          if (await messaging.getAPNSToken() != null) break;
+          await Future.delayed(const Duration(seconds: 1));
+        }
+      }
+      final token = await messaging.getToken();
       if (token == null || token.isEmpty) return;
-      debugPrint(token);
-      parser.saveDeviceToken(token);
+      await parser.saveDeviceToken(token);
     } catch (e) {
       debugPrint('FCM token skipped: $e');
     }

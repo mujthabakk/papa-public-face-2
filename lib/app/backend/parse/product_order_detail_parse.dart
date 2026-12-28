@@ -40,6 +40,16 @@ class ProductOrderDetailParser {
         AppConstants.defaultCurrencySymbol;
   }
 
+  Future<String?> getReceiptLink(int id) async {
+    final response = await apiService.postPrivate(AppConstants.invoiceGetLink,
+        {'type': 'product_order_receipt', 'id': id}, getToken());
+    final body = response.body;
+    if (response.statusCode != 200 || body is! Map || body['data'] is! Map) {
+      return null;
+    }
+    return body['data']['url']?.toString();
+  }
+
   String getToken() {
     return sharedPreferencesManager.getString('token') ?? '';
   }

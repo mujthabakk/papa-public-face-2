@@ -70,7 +70,6 @@ class AppointmentDetailController extends GetxController
 
   String currencySide = AppConstants.defaultCurrencySide;
   String currencySymbol = AppConstants.defaultCurrencySymbol;
-  String invoiceURL = '';
   String orderStatus = '';
 
   List<String> paymentName = [
@@ -153,8 +152,6 @@ class AppointmentDetailController extends GetxController
     currencySymbol = parser.getCurrencySymbol();
     appointmentId = Get.arguments[0] as int;
     debugPrint('appointment id --> $appointmentId');
-    invoiceURL =
-        '${parser.apiService.appBaseUrl}${AppConstants.getAppointmentsReceipt}$appointmentId&token=${parser.getToken()}';
     getAppointmentDetails();
   }
 
@@ -908,7 +905,12 @@ class AppointmentDetailController extends GetxController
   }
 
   Future<void> launchInBrowser() async {
-    var url = Uri.parse(invoiceURL);
+    final link = await parser.getReceiptLink(appointmentId);
+    if (link == null) {
+      showToast('Something went wrong'.tr);
+      return;
+    }
+    final url = Uri.parse(link);
     if (!await launchUrl(
       url,
       mode: LaunchMode.externalApplication,

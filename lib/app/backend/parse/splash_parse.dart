@@ -85,7 +85,14 @@ class SplashParser {
     sharedPreferencesManager.putDouble('serviceCharge', serviceCharge);
   }
 
-  void saveDeviceToken(String token) {
+  /// Keeps the push token on the phone and, when someone is logged in,
+  /// sends it to the server. Without this only a new login saved it.
+  Future<void> saveDeviceToken(String token) async {
     sharedPreferencesManager.putString('fcm_token', token);
+    final uid = sharedPreferencesManager.getString('uid') ?? '';
+    final login = sharedPreferencesManager.getString('token') ?? '';
+    if (uid.isEmpty || login.isEmpty) return;
+    await apiService.postPrivate(AppConstants.updateFcmToken,
+        {'uid': uid, 'fcm_token': token}, login);
   }
 }
