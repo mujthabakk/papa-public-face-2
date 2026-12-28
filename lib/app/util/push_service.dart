@@ -133,7 +133,15 @@ class PushService {
 
   static Future<void> _saveToken(String token) async {
     if (token.isEmpty) return;
-    if (kDebugMode) debugPrint('FCM token: $token');
+    // Debug builds only: the token is not printed in release logs.
+    if (kDebugMode) {
+      debugPrint('==================== PUSH ====================');
+      debugPrint('FCM token : $token');
+      debugPrint('Device id : ${_prefs?.deviceId() ?? '-'}');
+      debugPrint(
+          'Logged in : ${(_prefs?.getString('token') ?? '').isNotEmpty}');
+      debugPrint('==============================================');
+    }
     _prefs?.putString('fcm_token', token);
     await _sendToServer(token);
   }
