@@ -33,10 +33,10 @@ List<int> _spinnerAmountList(dynamic raw) {
   return amounts.isEmpty ? [1, 2, 3, 5, 8] : amounts;
 }
 
-/// Monthly Spin & Win credit info. Sent inside `data` by getStatus / spin /
+/// Spin & Win credit info. Sent inside `data` by getStatus / spin /
 /// redeem, and as the top-level `spin_credit` object by profile/getMyWallet
-/// and profile/getMyWalletBalance. Credit is usable only in the calendar
-/// month it was won; on the 1st it resets to 0.
+/// and profile/getMyWalletBalance. Credit is usable for one month
+/// from the first win (5 May to 5 June), then it resets to 0.
 class SpinCredit {
   final bool showPopup;
   final String? popupTitle;
@@ -80,7 +80,7 @@ class SpinCredit {
     );
   }
 
-  /// Days left in the month for this credit. 0 = last day (still usable),
+  /// Days left for this credit. 0 = last day (still usable),
   /// negative = expired. Null when there is no usable credit.
   int? get remainingDays {
     if (daysRemaining != null) return daysRemaining;
@@ -165,7 +165,7 @@ class SpinnerStatus {
     );
   }
 
-  /// Days left in the month for the credit: from `days_remaining`, or counted
+  /// Days left for the credit: from `days_remaining`, or counted
   /// from `expires_at`. 0 = last day (still usable), negative = expired,
   /// null = no usable credit (backend sends null then).
   int? get remainingDays {

@@ -237,7 +237,7 @@ class _WalletScreenState extends State<WalletScreen> {
     );
   }
 
-  /// Spin & Win credit: usable only this month, resets on the 1st.
+  /// Spin & Win credit: usable for one month from the first win.
   Widget _spinCreditCard(SpinCredit c) {
     final until = c.expiresAt == null
         ? ''
@@ -271,7 +271,7 @@ class _WalletScreenState extends State<WalletScreen> {
                 Text(
                   c.popupMessage ??
                       c.expiryMessage ??
-                      '${'Use it this month'.tr}$until. ${'On the 1st it resets to'.tr} ${AppCurrency.format(0)}.',
+                      '${'Use it'.tr}$until. ${'After that it resets to'.tr} ${AppCurrency.format(0)}.',
                   style: ThemeProvider.sans(size: 12, color: Colors.white70)
                       .copyWith(height: 1.4),
                 ),

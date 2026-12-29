@@ -28,10 +28,10 @@ Future<void> openSpinWinOrLogin() async {
 }
 
 /// Called when home loads and every time the app comes back to the
-/// foreground. Always reloads getStatus (so last month's credit never stays
+/// foreground. Always reloads getStatus (so expired credit never stays
 /// on screen), then shows at most one popup:
 /// 1. the Spin & Win wheel, once per day; or
-/// 2. the server's monthly credit popup (show_popup), once per day.
+/// 2. the server's credit popup (show_popup), once per day.
 Future<void> checkAndShowSpinWinDialog() async {
   if (!Get.isRegistered<SpinnerParser>()) return;
   final parser = Get.find<SpinnerParser>();
@@ -54,7 +54,7 @@ Future<void> checkAndShowSpinWinDialog() async {
   }
 }
 
-/// Server-driven "use it this month" popup. Text comes from the API as is.
+/// Server-driven credit validity popup. Text comes from the API as is.
 void showSpinCreditPopup(SpinCredit credit) {
   Get.dialog(
     Center(
@@ -76,7 +76,7 @@ void showSpinCreditPopup(SpinCredit credit) {
                   color: ThemeProvider.gold, size: 36),
               const SizedBox(height: 10),
               Text(
-                credit.popupTitle ?? 'Use it this month'.tr,
+                credit.popupTitle ?? 'Use it before it expires'.tr,
                 textAlign: TextAlign.center,
                 style: ThemeProvider.serif(
                   size: 22,
@@ -158,15 +158,15 @@ class _SpinWinDialogState extends State<SpinWinDialog>
   // Kept from the first status load; later local status rebuilds don't carry it.
   int? _remainingDays;
 
-  /// Monthly credit info (show_popup, usable_amount, expires_at...).
+  /// Credit info (show_popup, usable_amount, expires_at...).
   SpinCredit? _credit;
 
-  /// Credit month is over: expires_at is in the past. days_remaining 0 is
-  /// the LAST day and still usable. Normally the server resets the credit on
-  /// the 1st, so this only shows when the app has an old status.
+  /// The credit's month is over: expires_at is in the past. days_remaining 0
+  /// is the LAST day and still usable. The server resets the credit the next
+  /// day, so this only shows when the app has an old status.
   bool get _expired => _remainingDays != null && _remainingDays! < 0;
 
-  /// Last 3 days of the month (2, 1, 0 = today): warn the customer.
+  /// Last 3 days of the credit (2, 1, 0 = today): warn the customer.
   bool get _expiringSoon =>
       _remainingDays != null && _remainingDays! >= 0 && _remainingDays! <= 2;
 
@@ -578,7 +578,7 @@ class _SpinWinDialogState extends State<SpinWinDialog>
                 ),
               ],
               // Server popup text (show_popup) or own warning in the
-              // month's last 3 days.
+              // last 3 days.
               if (hasAccess &&
                   !_loading &&
                   !_expired &&
@@ -793,8 +793,8 @@ extension on _SpinWinDialogState {
       child: Column(
         children: [
           Text(
-            '${'Spin & Win credit can be used only in the month it was won.'.tr} '
-            '${'On the 1st it resets to'.tr} ${AppCurrency.format(0)}.',
+            '${'Spin & Win credit can be used for 1 month from your first win.'.tr} '
+            '${'After that it resets to'.tr} ${AppCurrency.format(0)}.',
             textAlign: TextAlign.center,
             style: ThemeProvider.sans(size: 11, color: Colors.white70)
                 .copyWith(height: 1.4),
@@ -802,7 +802,7 @@ extension on _SpinWinDialogState {
           if ((_credit?.usableAmount ?? 0) > 0) ...[
             const SizedBox(height: 6),
             Text(
-              '${'Spin & Win money left this month'.tr}: '
+              '${'Spin & Win money left'.tr}: '
               '${AppCurrency.format(_credit!.usableAmount)}',
               textAlign: TextAlign.center,
               style: ThemeProvider.sans(
@@ -1068,7 +1068,7 @@ class _SpinnerRewardPopupState extends State<_SpinnerRewardPopup>
                         ),
                       ),
                       child: Text(
-                        'This amount has been added to your wallet. Please use it within 1 month. Validity is 1 month.'
+                        'This amount has been added to your wallet. Your wallet shows the last day to use it.'
                             .tr,
                         textAlign: TextAlign.center,
                         style: ThemeProvider.sans(

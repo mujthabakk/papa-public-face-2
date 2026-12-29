@@ -39,8 +39,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     super.dispose();
   }
 
-  /// Spin & Win guide: reload status + wallet when the app resumes, so last
-  /// month's credit (reset on the 1st) does not stay on screen.
+  /// Spin & Win guide: reload status + wallet when the app resumes, so expired
+  /// credit does not stay on screen.
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state != AppLifecycleState.resumed || !_spinShown) return;

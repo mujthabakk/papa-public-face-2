@@ -42,7 +42,7 @@ class SpinnerParser {
 
   static const String _creditPopupDateKey = 'spin_credit_popup_last_date';
 
-  /// Monthly "use it this month" popup: at most once per day per device.
+  /// Credit validity popup: at most once per day per device.
   bool shouldShowCreditPopup() {
     final last = sharedPreferencesManager.getString(_creditPopupDateKey) ?? '';
     return last != _todayKey();
