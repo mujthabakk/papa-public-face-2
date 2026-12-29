@@ -170,17 +170,12 @@
       var el = document.getElementById('pwa-splash');
       if (el) el.remove();
     });
-    function showRetry() {
+    setTimeout(function () {
       var el = document.getElementById('pwa-splash');
-      if (!el) return;
-      var label = el.querySelector('.label');
-      if (label) label.textContent = 'TAP TO RETRY';
-      el.style.cursor = 'pointer';
-      el.onclick = function () { location.reload(); };
-    }
-    window.addEventListener('error', showRetry);
-    window.addEventListener('unhandledrejection', showRetry);
-    setTimeout(showRetry, 8000);
+      if (el && el.querySelector('.label')) {
+        el.querySelector('.label').textContent = 'STILL LOADING…';
+      }
+    }, 12000);
   </script>
 </head>
 <body>
