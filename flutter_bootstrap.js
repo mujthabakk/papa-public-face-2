@@ -50,5 +50,5 @@ _flutter.loader.load({
   // Safari + GitHub Pages service workers often freeze on a grey screen.
   serviceWorkerSettings: isSafari
       ? undefined
-      : { serviceWorkerVersion: "2084212244" /* Flutter's service worker is deprecated and will be removed in a future Flutter release. */ },
+      : { serviceWorkerVersion: "562164125" /* Flutter's service worker is deprecated and will be removed in a future Flutter release. */ },
 });
