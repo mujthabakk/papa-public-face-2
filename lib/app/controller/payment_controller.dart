@@ -865,7 +865,12 @@ class PaymentController extends GetxController implements GetxService {
 
     final map = ApiBody.asMap(response.body);
     if (map == null || map['success'] != true) {
-      showToast(ApiBody.message(response) ?? 'Unable to create booking.');
+      final msg = ApiBody.message(response);
+      if (_isSlotConflict(msg)) {
+        await _backToSlotsAfterConflict(msg!);
+        return null;
+      }
+      showToast(msg ?? 'Unable to create booking.');
       await getMyWalletAmount();
       calculateAllCharge();
       update();
@@ -1028,6 +1033,25 @@ class PaymentController extends GetxController implements GetxService {
     );
   }
 
+  /// Server refused the booking because the time (or the stylist at that
+  /// time) is taken, or the stylist does not work then.
+  bool _isSlotConflict(String? message) {
+    final m = (message ?? '').toLowerCase();
+    return m.contains('already booked') ||
+        m.contains('does not work at this time') ||
+        m.contains('not working on this day');
+  }
+
+  /// Show the server text as it is, go back to the time page and load the
+  /// free times again.
+  Future<void> _backToSlotsAfterConflict(String message) async {
+    _closePaymentDialog();
+    showToast(message);
+    if (!Get.isRegistered<SlotController>()) return;
+    if (Get.currentRoute == AppRouter.getPaymentRoutes()) Get.back();
+    await Get.find<SlotController>().reloadSlots(clearSelection: true);
+  }
+
   Future<void> createOrder({String? transactionId}) async {
     await refreshPricingFromApi();
     _showProgressDialog('Please wait'.tr);
@@ -1041,9 +1065,14 @@ class PaymentController extends GetxController implements GetxService {
       debugPrint('Order Create Success: ${response.bodyString}');
       final map = ApiBody.asMap(response.body);
       if (map?['success'] == false) {
+        final msg = ApiBody.message(response);
+        if (_isSlotConflict(msg)) {
+          await _backToSlotsAfterConflict(msg!);
+          return;
+        }
         // e.g. "Your wallet balance is not enough..." (Spin & Win credit reset
         // or old balance on screen): show the server text and reload wallet.
-        showToast(ApiBody.message(response) ?? 'Unable to place the order.');
+        showToast(msg ?? 'Unable to place the order.');
         await getMyWalletAmount();
         calculateAllCharge();
         update();

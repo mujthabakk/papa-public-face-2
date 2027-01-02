@@ -52,6 +52,15 @@ class SlotController extends GetxController implements GetxService {
   SlotModel get slotList => _slotList;
 
   String selectedSpecialist = '';
+
+  /// Day of the week (index in [dayList]) of [savedDate], so the times can be
+  /// loaded again for the same day when the stylist changes.
+  int savedWeekId = 0;
+
+  /// Only the newest times request may update the page (the user can tap
+  /// stylists or dates faster than the server answers).
+  int _slotRequestId = 0;
+
   SlotController({required this.parser});
 
   @override
@@ -74,6 +83,7 @@ class SlotController extends GetxController implements GetxService {
       int index = dayList.indexOf(dayName);
       var date = Jiffy.now().format(pattern: 'yyyy-MM-dd');
       savedDate = date;
+      savedWeekId = index;
       update();
       _loadBookingData(index, date);
     } else {
@@ -106,8 +116,8 @@ class SlotController extends GetxController implements GetxService {
         if (salonSpecialist is List) {
           for (final data in salonSpecialist) {
             try {
-              final specialist = SpecialistModel.fromJson(
-                  Map<String, dynamic>.from(data));
+              final specialist =
+                  SpecialistModel.fromJson(Map<String, dynamic>.from(data));
               if (specialist.status != 0) {
                 _specialistList.add(specialist);
               }
@@ -139,18 +149,24 @@ class SlotController extends GetxController implements GetxService {
 
 // Updated method with proper time sorting
   Future<void> getSlotsForBookings(int index, String date) async {
+    final requestId = ++_slotRequestId;
     final partnerUid = int.tryParse(uid) ??
         (Get.isRegistered<ServiceCartController>()
             ? Get.find<ServiceCartController>().salonId
             : 0);
+    final specialistId = int.tryParse(selectedSpecialist) ?? 0;
     var response = await parser.getSlots(
       {
         "week_id": index,
         "date": date,
         "uid": partnerUid,
         "from": "salon",
+        // Times of the chosen stylist (booked in the app, at the shop, on
+        // leave or not working come back in bookedSlots). 0 = nobody chosen.
+        if (specialistId > 0) "specialist_id": specialistId,
       },
     );
+    if (requestId != _slotRequestId) return; // a newer request is running
 
     if (response.statusCode == 200) {
       Map<String, dynamic> myMap = Map<String, dynamic>.from(response.body);
@@ -209,17 +225,34 @@ class SlotController extends GetxController implements GetxService {
         update();
       }
 
-      if (booked != null) {
-        bookedSlots = [];
-        booked.forEach((element) {
+      bookedSlots = [];
+      if (booked is List) {
+        for (final element in booked) {
           BookedSlotModel slot = BookedSlotModel.fromJson(element);
           bookedSlots.add(slot.slot.toString());
-        });
+        }
       }
+      _clearSelectedSlotIfTaken();
     } else {
       ApiChecker.checkApi(response);
     }
     update();
+  }
+
+  /// The chosen time is no longer free (other stylist, or someone else took
+  /// it): drop it and ask for a new one.
+  void _clearSelectedSlotIfTaken() {
+    if (selectedSlotIndex.isEmpty) return;
+    if (!bookedSlots.contains(selectedSlotIndex)) return;
+    selectedSlotIndex = '';
+    showToast('This time is not free anymore. Please choose another time.'.tr);
+  }
+
+  /// Load the times of the current day again (after a failed booking).
+  Future<void> reloadSlots({bool clearSelection = false}) async {
+    if (clearSelection) selectedSlotIndex = '';
+    update();
+    await getSlotsForBookings(savedWeekId, savedDate);
   }
 
 // Helper method if you want to sort slots separately
@@ -281,12 +314,14 @@ class SlotController extends GetxController implements GetxService {
     haveData = false;
     debugPrint(date.toString());
     var dayName = Jiffy.parseFromDateTime(date).format(pattern: "EEEE");
-    var selectedDate = Jiffy.parseFromDateTime(date).format(pattern: 'yyyy-MM-dd');
+    var selectedDate =
+        Jiffy.parseFromDateTime(date).format(pattern: 'yyyy-MM-dd');
     savedDate = selectedDate;
     update();
     debugPrint(dayName);
     int index = dayList.indexOf(dayName);
     debugPrint(index.toString());
+    savedWeekId = index;
     getSlotsForBookings(index, selectedDate);
   }
 
@@ -323,8 +358,11 @@ class SlotController extends GetxController implements GetxService {
 
   void saveSpecialist(int id) {
     debugPrint(id.toString());
+    if (selectedSpecialist == id.toString()) return;
     selectedSpecialist = id.toString();
     update();
+    // Free times depend on the stylist: load this day again for them.
+    getSlotsForBookings(savedWeekId, savedDate);
   }
 
   // void onCheckout() {

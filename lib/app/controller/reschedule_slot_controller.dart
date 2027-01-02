@@ -15,6 +15,7 @@ import 'package:salon_user/app/controller/booking_controller.dart';
 import 'package:salon_user/app/helper/router.dart';
 import 'package:salon_user/app/util/theme.dart';
 import 'package:salon_user/app/util/toast.dart';
+import 'package:salon_user/app/backend/api/api_response.dart';
 import 'package:salon_user/app/view/widgets/elite_ui.dart';
 
 class RescheduleSlotController extends GetxController implements GetxService {
@@ -53,6 +54,10 @@ class RescheduleSlotController extends GetxController implements GetxService {
   SlotModel get slotList => _slotList;
 
   String selectedSpecialist = '';
+
+  /// Day of the week of [savedDate], to load the same day again.
+  int savedWeekId = 0;
+  int _slotRequestId = 0;
   RescheduleSlotController({required this.parser});
 
   @override
@@ -70,6 +75,7 @@ class RescheduleSlotController extends GetxController implements GetxService {
     int index = dayList.indexOf(dayName);
     var date = Jiffy.now().format(pattern: 'yyyy-MM-dd');
     savedDate = date;
+    savedWeekId = index;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _bootstrap(index, date);
     });
@@ -143,14 +149,20 @@ class RescheduleSlotController extends GetxController implements GetxService {
   }
 
   Future<void> getSlotsForBookings(int index, String date) async {
+    final requestId = ++_slotRequestId;
+    // Salon bookings: times of the booking's stylist. Freelancers have none.
+    final specialistId =
+        type == 'salon' ? (int.tryParse(selectedSpecialist) ?? 0) : 0;
     var response = await parser.getSlots(
       {
         "week_id": index,
         "date": date,
         "uid": int.tryParse(uid) ?? uid,
         "from": type,
+        if (specialistId > 0) "specialist_id": specialistId,
       },
     );
+    if (requestId != _slotRequestId) return; // a newer request is running
     apiCalled = true;
 
     if (response.statusCode == 200) {
@@ -204,12 +216,18 @@ class RescheduleSlotController extends GetxController implements GetxService {
         update();
       }
 
-      if (booked != null) {
-        bookedSlots = [];
-        booked.forEach((element) {
+      bookedSlots = [];
+      if (booked is List) {
+        for (final element in booked) {
           BookedSlotModel slot = BookedSlotModel.fromJson(element);
           bookedSlots.add(slot.slot.toString());
-        });
+        }
+      }
+      if (selectedSlotIndex.isNotEmpty &&
+          bookedSlots.contains(selectedSlotIndex)) {
+        selectedSlotIndex = '';
+        showToast(
+            'This time is not free anymore. Please choose another time.'.tr);
       }
     } else {
       ApiChecker.checkApi(response);
@@ -273,19 +291,23 @@ class RescheduleSlotController extends GetxController implements GetxService {
     haveData = false;
     debugPrint(date.toString());
     var dayName = Jiffy.parseFromDateTime(date).format(pattern: "EEEE");
-    var selectedDate = Jiffy.parseFromDateTime(date).format(pattern: 'yyyy-MM-dd');
+    var selectedDate =
+        Jiffy.parseFromDateTime(date).format(pattern: 'yyyy-MM-dd');
     savedDate = selectedDate;
     update();
     debugPrint(dayName);
     int index = dayList.indexOf(dayName);
     debugPrint(index.toString());
+    savedWeekId = index;
     getSlotsForBookings(index, selectedDate);
   }
 
   void saveSpecialist(int id) {
     debugPrint(id.toString());
+    if (selectedSpecialist == id.toString()) return;
     selectedSpecialist = id.toString();
     update();
+    getSlotsForBookings(savedWeekId, savedDate);
   }
 
   Future<void> onUpdateAppointmentStatus() async {
@@ -311,6 +333,16 @@ class RescheduleSlotController extends GetxController implements GetxService {
     Response response = await parser.onUpdateAppointmentStatus(body);
     Get.back();
     if (response.statusCode == 200) {
+      final map = ApiBody.asMap(response.body);
+      if (map?['success'] == false) {
+        // e.g. the time or the stylist was taken meanwhile: show the server
+        // text as it is and load the free times again.
+        showToast(ApiBody.message(response) ??
+            'This time is not free anymore. Please choose another time.'.tr);
+        selectedSlotIndex = '';
+        await getSlotsForBookings(savedWeekId, savedDate);
+        return;
+      }
       showRescheduleSuccessDialog();
     } else {
       ApiChecker.checkApi(response);
